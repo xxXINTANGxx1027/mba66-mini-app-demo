@@ -3072,7 +3072,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v76";
+const APP_VER = "v77";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -7989,11 +7989,13 @@ const XMAS_MSG = {
 };
 const xmVid = g => `assets/video/xmas-${g.id}.mp4`, xmImg = g => `assets/img/xmas-${g.id}.webp`;
 let XS = null;
-const xmTpl = g => `assets/video/xmas-ai-${g.id}.mp4`;      // 用演示照片预先生成好的 AI 合拍（无字卡）
+// 用演示照片预先生成好的 AI 合拍（无字卡）：他说选的祝福，她挽着他补一句 Merry Christmas
+// shortcut: 自己写的祝福没有对应视频，用第 1 句的视频（字卡照样显示自己写的）；接真人生成时再按原文生成
+const xmTpl = (g, cfg) => `assets/video/xmas-ai-${g.id}-${cfg.lang === "en" ? "en" : "zh"}-${cfg.custom ? 0 : cfg.msg || 0}.mp4`;
 function xmCard(v, cfg){                                   // 在视频上盖一层祝福字卡（包一层，字卡贴着视频）
   const w = document.createElement("div"); w.className = "xm-vw"; v.before(w); w.appendChild(v);
   xmOverlay(cfg).then(src => { const im = new Image(); im.className = "xm-ov"; im.alt = ""; im.src = src; w.insertBefore(im, v.nextSibling); });
-  const u = document.createElement("button"); u.className = "unmute"; u.innerHTML = `${ico("i-mute")}点击听她说`;
+  const u = document.createElement("button"); u.className = "unmute"; u.innerHTML = `${ico("i-mute")}点击听祝福`;
   u.onclick = () => { v.muted = false; v.play().catch(() => {}); u.remove(); };
   (w.closest(".xm-stage") || w).after(u);                  // 放在视频下面，不挡字卡（圣诞页的视频框会裁掉框外的东西）
 }
@@ -8228,7 +8230,7 @@ ROUTES.xmas = { view(){
           const v = document.createElement("video"); Object.assign(v, { src:XS.ai.blobUrl, loop:true, muted:true, autoplay:true, playsInline:true, controls:!XS.ai.tpl });
           v.className = "xm-aiv"; v.setAttribute("playsinline", ""); cv.replaceWith(v); gen.classList.add("done"); v.play().catch(() => {});
           if(XS.ai.tpl) return xmCard(v, XS);
-          const u = document.createElement("button"); u.className = "unmute"; u.innerHTML = `${ico("i-mute")}点击听她说`;
+          const u = document.createElement("button"); u.className = "unmute"; u.innerHTML = `${ico("i-mute")}点击听祝福`;
           u.onclick = () => { v.muted = false; v.play().catch(() => {}); u.remove(); }; v.after(u);
         };
         const aiGen = async () => {
@@ -8239,7 +8241,7 @@ ROUTES.xmas = { view(){
           const r = await (await fetch(`${api}/api/xmas`, { method:"POST", headers:{ "Content-Type":"application/json" },
             body:JSON.stringify({ me:XS.me, girl:XS.g, lang:XS.lang, to:XS.to, line, overlay:await xmOverlay(cfg) }) })).json();
           if(!r.id) throw new Error(r.error || "提交失败");
-          const tips = ["把你和她放进同一个画面", "布置圣诞树和雪景", "让你们动起来、她开口说祝福", "盖上祝福字卡"];
+          const tips = ["把你和她放进同一个画面", "布置圣诞树和雪景", "你说祝福、她补一句 Merry Christmas", "盖上祝福字卡"];
           while(true){
             await new Promise(res => setTimeout(res, 4000));
             const sec = Math.round((Date.now() - t0) / 1000);
@@ -8255,7 +8257,7 @@ ROUTES.xmas = { view(){
           }
         };
         const tpl = () => {                        // 演示：视频是现成的，直接播，不演生成过程
-          const src = xmTpl(girl(XS.g)); XS.ai = { tpl:true, blobUrl:src, url:new URL(src, location.href).href }; showAi();
+          const src = xmTpl(girl(XS.g), XS); XS.ai = { tpl:true, blobUrl:src, url:new URL(src, location.href).href }; showAi();
         };
         // shortcut: 演示一律用模板视频；接真人照片时把 tpl() 换回 aiGen()（Mac 上的 xmas-ai 后台）
         if(XS.ai) showAi();
@@ -8486,7 +8488,7 @@ ROUTES.me = { view(){
    ============================================================ */
 const COACH = [
   { sel:'#tabs a[data-tab="girls"]', t:"先选一位 AI 女友", s:`${GIRLS.length} 位虚拟女友，造型和性格都不一样。随时可以更换，已解锁的内容不会消失。` },
-  { sel:'.stg-xm', t:"限时：圣诞祝福视频", s:"放上你的照片，AI 生成你和她一起出镜的圣诞视频，她会开口说祝福，可以直接发给朋友。" },
+  { sel:'.stg-xm', t:"限时：圣诞祝福视频", s:"放上你的照片，AI 生成你和她一起出镜的圣诞视频，你说出祝福，她挽着你补一句 Merry Christmas，可以直接发给朋友。" },
   { sel:'[data-od-id="home-checkin"]', t:"每天打卡攒积分", s:`打卡 +${RULES.checkin}，亲密游戏每局都计分，单局最多 +${RULES.gameMax}，段位越高倍率越高。` },
   { sel:'#tabs a[data-tab="rewards"]', t:"两套数值，各管各的", s:`娱乐积分解锁内容：短剧单集 ${PRICE.ep}、礼物 ${PRICE.gift}、场景 ${PRICE.bg}、造型 ${TIERS[1].price}–${TIERS[4].price}，也能在「我的」兑换会员福利。亲密经验只累积，升到 Lv.4 解锁她的专属故事。` }
 ];
