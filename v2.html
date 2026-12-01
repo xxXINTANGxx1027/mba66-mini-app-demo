@@ -1633,6 +1633,8 @@ body{
   transform:scale(0);transform-origin:center;transition:transform .14s linear}
 .spot.done{animation:none;border-color:#FFF3D6}
 .spot.done i{transform:scale(1)}
+.sunbox .spot{z-index:2}
+video.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
 @keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.26)}}
 /* ---------- 私密相册 ---------- */
 .alb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -3072,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v77";
+const APP_VER = "v78";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3391,6 +3393,14 @@ function bumpBonds(){
     if(nm) nm.textContent = b.max ? "已满级" : `${b.xp} / ${b.next}`;
     if(fi){ fi.style.transform = `scaleX(${b.pct})`; pulseOnce(fi.parentElement, "swept", 980); }
   });
+  /* 首页舞台 HUD 不是 bondBar，单独就地更新（不重画页面，视频不会重播/跳动） */
+  const hud = $("#hStage .stg-id");
+  if(hud){
+    const b = bondOf(girl().id), em = hud.querySelector("em"), u = hud.querySelector(".stg-bar u"), sm = hud.querySelector(".stg-bar small");
+    if(em) em.textContent = `Lv.${b.lv} ${b.name}`;
+    if(u) u.style.width = Math.round(b.pct * 100) + "%";
+    if(sm) sm.textContent = "亲密 " + b.xp;
+  }
 }
 function bondBar(gid, cls = ""){
   const b = bondOf(gid);
@@ -4767,7 +4777,6 @@ function sendGift(g, gift, fromEl){
   flyIcon(from, to, gift.icon, () => burst(to, { n:9, kind:"heart", spread:36 }));
   reward(`送出${gift.name}`, -PRICE.gift, XPR.gift, g.id);
   toast(`${g.name}：${BOND[g.id].thanks[gift.id]}`, "i-heart");
-  setTimeout(render, 980);
 }
 
 /* ---------- 私密相册：解锁 + 全屏看图 ---------- */
@@ -6747,14 +6756,48 @@ function playFog(gm, scored){
   $("#quit").onclick = () => done(false);
 
   function done(won){
+    if(G && G.fin) return;
+    if(G){ G.fin = true; clearInterval(G.tick); clearInterval(G.spawn); }
     const pct = G ? Math.round(G.pct * 100) : 0;
     const used = FOG_LEN - (G ? G.left : 0);
     const score = won ? Math.max(10, Math.min(30, Math.round(30 - used * .6))) : Math.round(pct * .25);
     const earned = scored ? Math.min(RULES.gameMax, score) : 0;
     toast(`${g.name}：被你看到了啦～（脸红）`, "i-heart");
-    setTimeout(() => gameFinish(gm, { score, scored, earned,
+    const fin = () => setTimeout(() => gameFinish(gm, { score, scored, earned,
       detail: won ? `${used} 秒擦开 ${pct}%` : `只擦开 ${pct}% · 时间到` }), rm() ? 0 : 700);
+    if(!won) return fin();
+    // 擦开了：雾全散，她比心 + 飞吻，播完再结算
+    ctx.clearRect(0, 0, W, H);
+    afterClip(playClip(box, `fog-${g.id}-${ownTier(g.id, "bikini") ? "bikini" : "x"}`, "50% 22%"), fin);
   }
+}
+
+/* 游戏里她的动作短片（PixVerse v6 图生视频，4 秒无声，scratchpad gv.py 生成），在 assets/video/game/ */
+const gclip = n => `assets/video/game/${n}.mp4`;
+const warmClips = ns => ns.forEach(n => fetch(gclip(n)).catch(() => {}));
+/* 在 host 上盖一段一次性短片，播完停在最后一帧；这段不存在（加载失败）就自己移除，游戏照旧 */
+function playClip(host, name, pos){
+  if(!host || rm()) return null;
+  host.querySelectorAll("video.clip").forEach(v => v.remove());
+  const v = document.createElement("video");
+  v.className = "clip"; v.muted = true; v.playsInline = true; v.autoplay = true; v.preload = "auto";
+  ["muted", "playsinline", "autoplay"].forEach(a => v.setAttribute(a, ""));
+  v.setAttribute("aria-hidden", "true");
+  if(pos) v.style.objectPosition = pos;
+  v.addEventListener("error", () => v.remove());
+  v.src = gclip(name);
+  const img = host.querySelector(":scope > img");
+  img ? img.after(v) : host.appendChild(v);
+  v.play().catch(() => {});
+  return v;
+}
+/* 等短片播完（或出错 / 超时）再继续 */
+function afterClip(v, cb, max = 4400){
+  if(!v) return cb();
+  let fired = false;
+  const go = () => { if(fired) return; fired = true; clearTimeout(t); cb(); };
+  const t = setTimeout(go, max);
+  v.addEventListener("ended", go); v.addEventListener("error", go);
 }
 
 /* ============================================================
@@ -6850,6 +6893,7 @@ function playRps(gm, scored){
     </section>`;
     $("#quit").onclick = done;
     $$("[data-rps]").forEach(b => b.onclick = () => throwHand(b.dataset.rps));
+    warmClips(RPS.map(r => `rps-${g.id}-${tierAt(G.step)}-${r.k}`));
   }
   const lockBtns = on => $$("[data-rps]").forEach(b => on ? b.setAttribute("disabled","") : b.removeAttribute("disabled"));
 
@@ -6862,19 +6906,23 @@ function playRps(gm, scored){
     const want = r < 0.5 ? RPS_BEATS[mk] : r < 0.7 ? mk : Object.keys(RPS_BEATS).find(k => RPS_BEATS[k] === mk);
     const hers = RPS.find(x => x.k === want) || RPS[(Math.random() * 3) | 0];
     const hand = $("#herHand"), beat = $("#rbeat");
-    const gap = rm() ? 0 : 420;
+    // 有她真人出拳的短片：跟着片子数「石头…剪刀…布！」，片子约 2.4 秒出手；没有短片就按原来的快节奏
+    const clip = playClip($("#rph"), `rps-${g.id}-${tierAt(G.step)}-${hers.k}`, "50% 14%");
+    const gap = rm() ? 0 : clip ? 950 : 420, lead = clip ? 500 : 0;
+    // 片子 2.75 秒左右手势最清楚（之后有的会把手收回去），停在这一帧
+    if(clip) clip.addEventListener("timeupdate", () => { if(clip.currentTime >= 2.75) clip.pause(); });
     RPS_BEAT.forEach((t, i) => setTimeout(() => {
       if(!G || !$("#rbeat")) return;
       beat.textContent = t;
       pulseOnce(beat, "pop", 360);
       if(i < 2) pulseOnce(hand, "shakeh", 380);
-    }, gap * i));
+    }, lead + gap * i));
     setTimeout(() => {
       if(!G) return;
       pulseOnce(hand, "flip", 480);
       setTimeout(() => { if(G && $("#herHand")) hand.innerHTML = hers.svg; }, rm() ? 0 : 210);
       setTimeout(() => { if(G) settle(mine, hers); }, rm() ? 10 : 460);
-    }, gap * 2 + (rm() ? 10 : 320));
+    }, lead + gap * 2 + (rm() ? 10 : clip ? 400 : 320));
   }
 
   function settle(mine, hers){
@@ -7002,24 +7050,28 @@ const POSES = [
   { k:"hair",  t:"撩头发" }, { k:"wink", t:"抛媚眼" },
   { k:"kiss",  t:"飞吻"   }, { k:"smile", t:"回眸笑" }
 ];
-const SHOT_N = 5;
+const SHOT_N = 5, POSE_MS = 2400;   /* 每个姿势放一段她摆 pose 的短片 */
 function playPhoto(gm, scored){
   const g = girl();
   const frames = [g.v3, g.lounge, g.x, g.bikini].filter(Boolean);
   G = { shot:0, hit:0, cur:0, target:0, lock:false };
   pick();
   render2();
+  const poseClip = () => playClip($("#shootbox .ph"), `pose-${g.id}-${POSES[G.cur].k}`);
+  warmClips(POSES.map(p => `pose-${g.id}-${p.k}`));
+  poseClip();
   G.spawn = setInterval(() => {
     if(!G || G.lock) return;
     G.cur = (G.cur + 1) % POSES.length;
     const box = $("#shootbox"), img = box && box.querySelector("img"), lab = $("#poselab");
     if(img) img.setAttribute("src", frames[G.cur % frames.length]);
+    poseClip();
     if(box){ box.classList.remove("z1", "z2"); box.classList.add(G.cur % 2 ? "z1" : "z2"); }
     if(lab){
       lab.textContent = POSES[G.cur].t;
       lab.classList.toggle("hit", G.cur === G.target);
     }
-  }, 900);
+  }, rm() ? 900 : POSE_MS);
   function pick(){ G.target = (Math.random() * POSES.length) | 0; }
   function render2(){
     if(!G) return;
@@ -7125,7 +7177,9 @@ function playSun(gm, scored){
         burst(sp.getBoundingClientRect(), { n:7, spread:30 });
         toast(`${g.name}：${SUN_SAY[(G.done - 1) % SUN_SAY.length]}`, "i-heart");
         react(box, G.done >= 5 ? "win" : "hit", g.id);
-        if(G.done >= 6) done();
+        // 每涂好一处她动一下；最后一处她回头飞吻，播完再结算
+        if(G.done >= 6){ G.end = true; afterClip(playClip(box, `sun-${g.id}-done`), done); }
+        else playClip(box, `sun-${g.id}-react`);
       }
     });
   };
@@ -7135,8 +7189,9 @@ function playSun(gm, scored){
   box.addEventListener("pointermove", touch);
   window.addEventListener("pointerup", up);
   G.off = () => { window.removeEventListener("pointerup", up); };
+  warmClips([`sun-${g.id}-react`, `sun-${g.id}-done`]);
   G.tick = setInterval(() => {
-    if(!G) return;
+    if(!G || G.end) return;
     G.left--;
     $("#tm").textContent = Math.max(0, G.left);
     $("#tb").style.transform = `scaleX(${Math.max(0, G.left / SUN_LEN)})`;
