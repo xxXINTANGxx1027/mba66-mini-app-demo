@@ -9,7 +9,7 @@
 <link rel="preload" as="image" href="assets/img/girl-bunny-v3.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/girl-bunny-v3.webp">
 <link rel="preload" as="image" href="assets/img/girl-neko-v3.webp">
-<link rel="preload" as="image" href="assets/img/drama-1.webp?v=2">
+<link rel="preload" as="image" href="assets/img/drama-1b.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v79";
+const APP_VER = "v80";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3189,7 +3189,7 @@ const BOND = {
 
 const DRAMAS = [
   { id:"d1", title:"午夜来电", en:"Midnight Call", tag:"都市 · 职场", initial:"午",
-    poster:"assets/img/drama-1.webp?v=2", video:"assets/video/drama-1.mp4?v=2",
+    poster:"assets/img/drama-1b.webp", video:"assets/video/drama-1b.mp4",
     desc:"凌晨一点，整层楼只剩她还在加班。一通陌生来电，是三年前说过再见的人。六集说完一段没讲完的话。",
     eps:["陌生号码","她还在那间房","第三通","旧录音","雨停之前","最后一次来电"] }
 ];
@@ -3919,7 +3919,7 @@ ROUTES.front = { view(){
     bar:`${pgLogo}<button class="pg-login" data-free id="pgLogin">登录 / 注册</button>`,
     html:`<section class="pg">
       <a class="pg-hero" href="#pg/1" data-free data-od-id="pg-hero">
-        ${phImg(d.poster, d.initial, d.title, "", "50% 22%")}<video class="lv" src="${d.video}" poster="${d.poster}" muted autoplay loop playsinline preload="metadata"></video>
+        ${phImg(d.poster, d.initial, d.title, "", "50% 4%")}<video class="lv" style="object-position:50% 4%" src="${d.video}" poster="${d.poster}" muted autoplay loop playsinline preload="metadata"></video>
         <span class="pg-shade"></span>
         <span class="pg-ht"><em>AI 短剧 · 本周热播</em><b>${esc(d.title)}</b><small>${esc(d.desc)}</small>
           <span class="pg-tags">${d.tag.split("·").map(t => `<i>${esc(t.trim())}</i>`).join("")}<i class="free">前 ${PG_FREE} 集免费</i></span>
