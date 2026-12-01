@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v78";
+const APP_VER = "v79";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -6688,6 +6688,7 @@ function playFog(gm, scored){
   const W = Math.max(60, box.clientWidth || 300), H = Math.max(80, box.clientHeight || 400);
   cv.width = W; cv.height = H;
   G = { pct:0, left:FOG_LEN, wiping:false, won:false };
+  gameClip(box, `fog-${g.id}-${ownTier(g.id, "bikini") ? "bikini" : "x"}`, "50% 22%", true);   // 点「开始」这一下先解锁播放
 
   const fog = () => {
     const gr = ctx.createLinearGradient(0, 0, W, H);
@@ -6768,27 +6769,36 @@ function playFog(gm, scored){
     if(!won) return fin();
     // 擦开了：雾全散，她比心 + 飞吻，播完再结算
     ctx.clearRect(0, 0, W, H);
-    afterClip(playClip(box, `fog-${g.id}-${ownTier(g.id, "bikini") ? "bikini" : "x"}`, "50% 22%"), fin);
+    afterClip(gameClip(box, `fog-${g.id}-${ownTier(g.id, "bikini") ? "bikini" : "x"}`, "50% 22%"), fin);
   }
 }
 
 /* 游戏里她的动作短片（PixVerse v6 图生视频，4 秒无声，scratchpad gv.py 生成），在 assets/video/game/ */
 const gclip = n => `assets/video/game/${n}.mp4`;
 const warmClips = ns => ns.forEach(n => fetch(gclip(n)).catch(() => {}));
-/* 在 host 上盖一段一次性短片，播完停在最后一帧；这段不存在（加载失败）就自己移除，游戏照旧 */
-function playClip(host, name, pos){
+/* 在 host 上盖一段一次性短片，播完停在最后一帧；这段不存在（加载失败）就自己移除，游戏照旧。
+   同一个 host 一直复用同一个 <video>：手机内置浏览器（Telegram 等）和 iPhone 低电量模式只认「手指点下去」那一刻的播放，
+   所以点「开始」时先 prime（静音播一下马上停、先藏起来），之后定时器 / 手指滑动里再播也不会被拦。
+   注意：别叫 playClip——那个名字是「她的私密视频」全屏播放器。 */
+function gameClip(host, name, pos, prime){
   if(!host || rm()) return null;
-  host.querySelectorAll("video.clip").forEach(v => v.remove());
-  const v = document.createElement("video");
-  v.className = "clip"; v.muted = true; v.playsInline = true; v.autoplay = true; v.preload = "auto";
-  ["muted", "playsinline", "autoplay"].forEach(a => v.setAttribute(a, ""));
-  v.setAttribute("aria-hidden", "true");
+  let v = host.querySelector("video.clip");
+  if(!v){
+    v = document.createElement("video");
+    v.className = "clip"; v.muted = true; v.playsInline = true; v.preload = "auto";
+    ["muted", "playsinline"].forEach(a => v.setAttribute(a, ""));
+    v.setAttribute("aria-hidden", "true");
+    v.addEventListener("error", () => v.remove());
+    const img = host.querySelector(":scope > img");
+    img ? img.after(v) : host.appendChild(v);
+  }
   if(pos) v.style.objectPosition = pos;
-  v.addEventListener("error", () => v.remove());
-  v.src = gclip(name);
-  const img = host.querySelector(":scope > img");
-  img ? img.after(v) : host.appendChild(v);
-  v.play().catch(() => {});
+  const src = gclip(name);
+  if(v.getAttribute("src") !== src) v.setAttribute("src", src); else v.currentTime = 0;
+  v.style.visibility = prime ? "hidden" : "";
+  const tok = v._tok = (v._tok || 0) + 1;             // prime 还没停下时如果真的要播，别被那次 pause 掉
+  const pr = v.play();
+  if(pr) pr.then(() => { if(prime && v._tok === tok) v.pause(); }).catch(() => {});
   return v;
 }
 /* 等短片播完（或出错 / 超时）再继续 */
@@ -6907,7 +6917,7 @@ function playRps(gm, scored){
     const hers = RPS.find(x => x.k === want) || RPS[(Math.random() * 3) | 0];
     const hand = $("#herHand"), beat = $("#rbeat");
     // 有她真人出拳的短片：跟着片子数「石头…剪刀…布！」，片子约 2.4 秒出手；没有短片就按原来的快节奏
-    const clip = playClip($("#rph"), `rps-${g.id}-${tierAt(G.step)}-${hers.k}`, "50% 14%");
+    const clip = gameClip($("#rph"), `rps-${g.id}-${tierAt(G.step)}-${hers.k}`, "50% 14%");
     const gap = rm() ? 0 : clip ? 950 : 420, lead = clip ? 500 : 0;
     // 片子 2.75 秒左右手势最清楚（之后有的会把手收回去），停在这一帧
     if(clip) clip.addEventListener("timeupdate", () => { if(clip.currentTime >= 2.75) clip.pause(); });
@@ -7057,7 +7067,7 @@ function playPhoto(gm, scored){
   G = { shot:0, hit:0, cur:0, target:0, lock:false };
   pick();
   render2();
-  const poseClip = () => playClip($("#shootbox .ph"), `pose-${g.id}-${POSES[G.cur].k}`);
+  const poseClip = () => gameClip($("#shootbox .ph"), `pose-${g.id}-${POSES[G.cur].k}`);
   warmClips(POSES.map(p => `pose-${g.id}-${p.k}`));
   poseClip();
   G.spawn = setInterval(() => {
@@ -7178,18 +7188,22 @@ function playSun(gm, scored){
         toast(`${g.name}：${SUN_SAY[(G.done - 1) % SUN_SAY.length]}`, "i-heart");
         react(box, G.done >= 5 ? "win" : "hit", g.id);
         // 每涂好一处她动一下；最后一处她回头飞吻，播完再结算
-        if(G.done >= 6){ G.end = true; afterClip(playClip(box, `sun-${g.id}-done`), done); }
-        else playClip(box, `sun-${g.id}-react`);
+        if(G.done >= 6){ G.end = true; afterClip(gameClip(box, `sun-${g.id}-done`), done); }
+        else if(!G.react || G.react.paused || G.react.ended) G.react = gameClip(box, `sun-${g.id}-react`);
       }
     });
   };
-  const down = e => { if(G){ G.drag = true; touch(e); } };
+  // 手指一碰到她（这一下是真人点击，手机一定让播）就开始反应；正在播就不打断
+  const down = e => { if(!G) return; G.drag = true;
+    if(!G.end && (!G.react || G.react.paused || G.react.ended)) G.react = gameClip(box, `sun-${g.id}-react`);
+    touch(e); };
   const up = () => { if(G) G.drag = false; };
   box.addEventListener("pointerdown", down);
   box.addEventListener("pointermove", touch);
   window.addEventListener("pointerup", up);
   G.off = () => { window.removeEventListener("pointerup", up); };
   warmClips([`sun-${g.id}-react`, `sun-${g.id}-done`]);
+  gameClip(box, `sun-${g.id}-react`, "", true);          // 点「开始」这一下先解锁播放
   G.tick = setInterval(() => {
     if(!G || G.end) return;
     G.left--;
