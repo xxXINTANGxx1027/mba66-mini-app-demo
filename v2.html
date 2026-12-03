@@ -1624,7 +1624,7 @@ body{
 .shutter span{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.9)}
 /* 涂防晒 */
 .sunbox{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);touch-action:none}
-.sunbox img{display:block;width:100%;height:auto;max-height:52vh;object-fit:cover}
+.sunbox img{display:block;width:100%;height:auto;aspect-ratio:800/1193;max-height:52vh;object-fit:cover}   /* 图没下载完也先占好位置：不然框高 0，点不到她，下载完画面还会跳 */
 .spot{position:absolute;width:52px;height:52px;border-radius:50%;transform:translate(-50%,-50%);
   border:2px solid rgba(255,214,140,.95);background:rgba(255,214,140,.2);
   box-shadow:0 0 16px rgba(255,214,140,.8);animation:spotPulse 1.5s var(--e3) infinite}
@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v82";
+const APP_VER = "v83";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
