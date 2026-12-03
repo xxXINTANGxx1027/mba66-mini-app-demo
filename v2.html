@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v84";
+const APP_VER = "v85";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3378,7 +3378,11 @@ function reward(label, pts, xp, gid){
   save(); bumpChips(); bumpBonds();
   flyReward(pts, xp);
   rewardToast(label, pts, xp, g);
-  if(up) setTimeout(() => levelSheet(g, up), 820);
+  if(up) setTimeout(function show(){
+    const v = $("#stgVid") || $("#gVid");
+    if(v && v._dance) return setTimeout(show, 400);   // 送礼后她在跳舞：跳完再弹升级，不挡住她（跳舞最多 9 秒就会换回）
+    levelSheet(g, up);
+  }, 820);
   return up;
 }
 const addPts = (n, label) => reward(label, n, 0);
