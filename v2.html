@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v83";
+const APP_VER = "v84";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -4047,7 +4047,7 @@ ROUTES.home = { view(){
     ${LOBBY ? "" : (() => { const bd = bondOf(g.id); return `
     <section class="stg" id="hStage" data-od-id="home-stage">
       <img class="stg-v stg-bg" id="stgBg" src="${outfitImg(g)}" alt="" aria-hidden="true">
-      <video class="stg-v stg-mv" id="stgVid" ${outfitVid(g) ? `src="${outfitVid(g)}"` : ""} poster="${outfitImg(g)}" muted autoplay loop playsinline preload="auto" aria-label="${esc(g.name)}"></video>
+      <video class="stg-v stg-mv" id="stgVid" data-tier="${wornTier(g.id)}" ${outfitVid(g) ? `src="${outfitVid(g)}"` : ""} poster="${outfitImg(g)}" muted autoplay loop playsinline preload="auto" aria-label="${esc(g.name)}"></video>
       <div class="stg-shade"></div>
       <a class="stg-hud" href="#girl/${g.id}" data-od-id="stage-hud">
         <span class="stg-av">${phImg(g.v3, g.initial, "", "", "50% 10%")}</span>
@@ -4198,6 +4198,7 @@ ROUTES.home = { view(){
         if(k === "bikini"){
           if(!g.bkv){ return playClip(g, clipsOf(g)[0]); }
           bk = !bk; swapStage(bk ? g.bkv : outfitVid(g), bk ? bkImg(g) : outfitImg(g));
+          if(sv) sv.dataset.tier = bk ? "bikini" : wornTier(g.id);
           b.querySelector("b").textContent = bk ? "换回来" : "比基尼";
           setSay(bk ? "这套只穿给你看哦～" : g.line);
         }
@@ -4205,6 +4206,7 @@ ROUTES.home = { view(){
       const bg = $("#stgBg", root);
       function swapStage(src, img){
         if(!sv) return;
+        sv._dance = false; sv.loop = true;              // 正在跳舞时换衣服：直接换，不再换回去
         bg.src = img; sv.poster = img; sv.classList.remove("ok");
         if(src){ sv.src = src; sv.play().catch(() => {}); } else { sv.removeAttribute("src"); sv.load(); }
       }
@@ -4446,7 +4448,7 @@ ROUTES.girl = { view(id){
     <section class="hero" id="gHero" style="border-radius:0" data-react-pos="right:14px;bottom:170px" data-od-id="girl-hero-${g.id}">
       <div class="ph gvid" style="--pos:50% 24%;height:clamp(380px,60vh,500px)">
         <img src="${outfitImg(g)}" alt="${esc(g.name)} 形象" onerror="imgFail(this)">
-        <video id="gVid" ${outfitVid(g) ? `src="${outfitVid(g)}"` : ""} poster="${outfitImg(g)}" muted autoplay loop playsinline
+        <video id="gVid" data-tier="${wornTier(g.id)}" ${outfitVid(g) ? `src="${outfitVid(g)}"` : ""} poster="${outfitImg(g)}" muted autoplay loop playsinline
           preload="auto" aria-label="${esc(g.name)} 动态形象" onerror="this.remove()"></video></div>
       <div class="scrim"></div>
       <div class="hero-c" style="bottom:14px">
@@ -4777,6 +4779,29 @@ function sendGift(g, gift, fromEl){
   flyIcon(from, to, gift.icon, () => burst(to, { n:9, kind:"heart", spread:36 }));
   reward(`送出${gift.name}`, -PRICE.gift, XPR.gift, g.id);
   toast(`${g.name}：${BOND[g.id].thanks[gift.id]}`, "i-heart");
+  giftDance(g);
+}
+
+/* 送礼后她开心跳一段舞：首页 / 详情页正在播她的那段视频临时换成「同一套衣服」的跳舞片，跳完换回原来的。
+   只换 src，不重画页面（送礼不跳画面）。正在跳时再送一件就不打断。 */
+const danceVid = (gid, tier) => `assets/video/dance/dance-${gid}-${tier}.mp4?v=1`;
+function giftDance(g){
+  const v = $("#stgVid") || $("#gVid");
+  if(!v || !v.isConnected || v._dance) return;
+  const back = v.getAttribute("src"), oldErr = v.onerror;
+  let t = 0;
+  const restore = () => {
+    if(!v._dance) return;
+    v._dance = false; clearTimeout(t); v.loop = true; v.onerror = oldErr;
+    if(back){ v.setAttribute("src", back); v.play().catch(() => {}); } else { v.removeAttribute("src"); v.load(); }
+  };
+  v._dance = true; v.loop = false;
+  v.onerror = null;                                   // 详情页的视频出错会自删，跳舞片加载失败时只换回去
+  v.addEventListener("ended", restore, { once:true });
+  v.addEventListener("error", restore, { once:true });
+  t = setTimeout(restore, 9000);                      // 保底：片子卡住也会换回来
+  v.setAttribute("src", danceVid(g.id, v.dataset.tier || wornTier(g.id)));
+  v.play().catch(() => {});
 }
 
 /* ---------- 私密相册：解锁 + 全屏看图 ---------- */
