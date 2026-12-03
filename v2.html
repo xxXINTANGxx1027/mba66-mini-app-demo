@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v81";
+const APP_VER = "v82";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -6774,12 +6774,13 @@ function playFog(gm, scored){
 }
 
 /* 游戏里她的动作短片（PixVerse v6 图生视频，4 秒无声，scratchpad gv.py 生成），在 assets/video/game/ */
-const gclip = n => `assets/video/game/${n}.mp4`;
+const gclip = n => `assets/video/game/${n}.mp4?v=82`;   // 重做过片子就改这个数，手机才不会用缓存里的旧片
 const warmClips = ns => ns.forEach(n => fetch(gclip(n)).catch(() => {}));
 /* 在 host 上盖一段一次性短片，播完停在最后一帧；这段不存在（加载失败）就自己移除，游戏照旧。
    同一个 host 一直复用同一个 <video>：手机内置浏览器（Telegram 等）和 iPhone 低电量模式只认「手指点下去」那一刻的播放，
    所以点「开始」时先 prime（静音播一下马上停、先藏起来），之后定时器 / 手指滑动里再播也不会被拦。
    注意：别叫 playClip——那个名字是「她的私密视频」全屏播放器。 */
+const RPS_STOP = { "summer-lounge-paper":2.6 };   // 这段 2.7 秒后就收手了
 function gameClip(host, name, pos, prime){
   if(!host) return null;   // 她的动作是内容不是装饰：手机开了「减弱动态效果」也照播
   let v = host.querySelector("video.clip");
@@ -6879,6 +6880,8 @@ function playRps(gm, scored){
   }
   function paint(){
     if(!G) return;
+    // 输了 / 平手（没换装）时，留着她停在出拳那一帧的短片，直到下一拳；不然重画会把她的手势瞬间换回静态照
+    const keep = $("#rph video.clip"), keepIt = keep && keep._tier === tierAt(G.step);
     $("#gameHost").innerHTML = `
     <section data-od-id="game-run">
       <div class="qprog">${Array.from({length:RPS_ROUNDS}, (_, i) =>
@@ -6901,6 +6904,7 @@ function playRps(gm, scored){
       ${modeBar(scored)}
       <p class="sm" style="margin-top:10px;text-align:center">连赢两局就能一路换到比基尼，最后有惊喜。</p>
     </section>`;
+    if(keepIt) $("#rph").appendChild(keep);
     $("#quit").onclick = done;
     $$("[data-rps]").forEach(b => b.onclick = () => throwHand(b.dataset.rps));
     warmClips(RPS.map(r => `rps-${g.id}-${tierAt(G.step)}-${r.k}`));
@@ -6919,8 +6923,14 @@ function playRps(gm, scored){
     // 有她真人出拳的短片：跟着片子数「石头…剪刀…布！」，片子约 2.4 秒出手；没有短片就按原来的快节奏
     const clip = gameClip($("#rph"), `rps-${g.id}-${tierAt(G.step)}-${hers.k}`, "50% 14%");
     const gap = clip ? 950 : rm() ? 0 : 420, lead = clip ? 500 : 0;
-    // 片子 2.75 秒左右手势最清楚（之后有的会把手收回去），停在这一帧
-    if(clip) clip.addEventListener("timeupdate", () => { if(clip.currentTime >= 2.75) clip.pause(); });
+    // 片子 2.75 秒左右手势最清楚（之后有的会把手收回去），停在这一帧。手机上 timeupdate 约 0.25 秒才来一次，
+    // 所以到点后退回停点，不然会停在已经收手的帧；同一个 video 会复用，监听只挂一次，停点存在元素上
+    if(clip){
+      clip._tier = tierAt(G.step);
+      clip._stop = RPS_STOP[`${g.id}-${tierAt(G.step)}-${hers.k}`] || 2.75;
+      if(!clip._stopOn){ clip._stopOn = true;
+        clip.addEventListener("timeupdate", () => { if(!clip.paused && clip.currentTime >= clip._stop){ clip.pause(); clip.currentTime = clip._stop; } }); }
+    }
     RPS_BEAT.forEach((t, i) => setTimeout(() => {
       if(!G || !$("#rbeat")) return;
       beat.textContent = t;
