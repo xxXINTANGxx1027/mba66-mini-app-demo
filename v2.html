@@ -3074,7 +3074,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v80";
+const APP_VER = "v81";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -6781,7 +6781,7 @@ const warmClips = ns => ns.forEach(n => fetch(gclip(n)).catch(() => {}));
    所以点「开始」时先 prime（静音播一下马上停、先藏起来），之后定时器 / 手指滑动里再播也不会被拦。
    注意：别叫 playClip——那个名字是「她的私密视频」全屏播放器。 */
 function gameClip(host, name, pos, prime){
-  if(!host || rm()) return null;
+  if(!host) return null;   // 她的动作是内容不是装饰：手机开了「减弱动态效果」也照播
   let v = host.querySelector("video.clip");
   if(!v){
     v = document.createElement("video");
@@ -6918,7 +6918,7 @@ function playRps(gm, scored){
     const hand = $("#herHand"), beat = $("#rbeat");
     // 有她真人出拳的短片：跟着片子数「石头…剪刀…布！」，片子约 2.4 秒出手；没有短片就按原来的快节奏
     const clip = gameClip($("#rph"), `rps-${g.id}-${tierAt(G.step)}-${hers.k}`, "50% 14%");
-    const gap = rm() ? 0 : clip ? 950 : 420, lead = clip ? 500 : 0;
+    const gap = clip ? 950 : rm() ? 0 : 420, lead = clip ? 500 : 0;
     // 片子 2.75 秒左右手势最清楚（之后有的会把手收回去），停在这一帧
     if(clip) clip.addEventListener("timeupdate", () => { if(clip.currentTime >= 2.75) clip.pause(); });
     RPS_BEAT.forEach((t, i) => setTimeout(() => {
@@ -6932,7 +6932,7 @@ function playRps(gm, scored){
       pulseOnce(hand, "flip", 480);
       setTimeout(() => { if(G && $("#herHand")) hand.innerHTML = hers.svg; }, rm() ? 0 : 210);
       setTimeout(() => { if(G) settle(mine, hers); }, rm() ? 10 : 460);
-    }, lead + gap * 2 + (rm() ? 10 : clip ? 400 : 320));
+    }, lead + gap * 2 + (clip ? 400 : rm() ? 10 : 320));
   }
 
   function settle(mine, hers){
@@ -7081,7 +7081,7 @@ function playPhoto(gm, scored){
       lab.textContent = POSES[G.cur].t;
       lab.classList.toggle("hit", G.cur === G.target);
     }
-  }, rm() ? 900 : POSE_MS);
+  }, POSE_MS);
   function pick(){ G.target = (Math.random() * POSES.length) | 0; }
   function render2(){
     if(!G) return;
