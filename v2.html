@@ -3075,7 +3075,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v86";
+const APP_VER = "v87";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -8359,7 +8359,7 @@ ROUTES.xmas = { view(){
           v.className = "xm-aiv"; v.setAttribute("playsinline", ""); cv.replaceWith(v); gen.classList.add("done"); v.play().catch(() => {});
           if(XS.ai.tpl) return xmCard(v, XS);
           const u = document.createElement("button"); u.className = "unmute"; u.innerHTML = `${ico("i-mute")}点击听祝福`;
-          u.onclick = () => { v.muted = false; v.play().catch(() => {}); u.remove(); }; v.after(u);
+          u.onclick = () => { v.muted = false; v.play().catch(() => {}); u.remove(); }; (v.closest(".xm-stage") || v).after(u);   // 放视频下面，不挡烧进视频的字卡
         };
         const aiGen = async () => {
           const h = await xmApi(); if(!h || !(h.left > 0)) return false; const api = h.api;
