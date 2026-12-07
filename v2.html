@@ -2992,6 +2992,7 @@ img.gi{object-fit:contain;display:inline-block;vertical-align:middle;filter:drop
 
 /* v73 圣诞：一键用演示照片制作 */
 button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
+.xm-own .xm-up{display:grid;place-items:center}.xm-own .xm-up .ic{width:24px;height:24px;opacity:.8}.xm-own.on{border-style:solid}
 .xm-me .tbtn{white-space:nowrap;flex:none}
 .xm-me .xm-up img{object-position:50% 20%}
 
@@ -3074,7 +3075,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v85";
+const APP_VER = "v86";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -8108,6 +8109,17 @@ function xmCard(v, cfg){                                   // 在视频上盖一
   (w.closest(".xm-stage") || w).after(u);                  // 放在视频下面，不挡字卡（圣诞页的视频框会裁掉框外的东西）
 }
 const XM_DEMO = "assets/img/xmas-demo-me.jpg";              // 演示用的「你的照片」，点一下就拿它去生成
+const SWAP_COST = 100;                                      // AI 换脸每次扣的积分（成本约 RM0.9，1 分 ≈ RM0.01）
+function xmShrink(file){                                    // 手机照片缩到长边 1280 的 JPG 再上传，省流量
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", .9)); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error("读不了这张照片")); };
+    im.src = u;
+  });
+}
 const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64d = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))); } catch(e){ return null; } };
 function xmLines(cfg){
@@ -8233,7 +8245,7 @@ async function xmApi(){                     /* AI 后台在线就返回地址，
     const j = await (await fetch(`ai.json?t=${Date.now()}`, { cache:"no-store" })).json();
     const c = new AbortController(); setTimeout(() => c.abort(), 4000);
     const h = await fetch(`${j.api}/api/health`, { signal:c.signal });
-    return h.ok && (await h.json()).left > 0 ? j.api : null;
+    return h.ok ? { ...(await h.json()), api:j.api } : null;
   } catch(e){ return null; }
 }
 /* AI 视频上要盖的祝福字卡：透明底，上面标题、下面祝福 + 署名 + logo */
@@ -8277,6 +8289,9 @@ ROUTES.xmas = { view(){
     <p class="xm-tip">选一位女友，再放上你的照片，她会陪你一起出镜，给朋友送圣诞祝福</p>
     <div class="xm-girls">${GIRLS.map(x => `<button class="xm-g ${x.id === XS.g ? "on" : ""}" data-xg="${x.id}">
       ${phImg(xmImg(x), x.initial, x.name, "", "50% 18%")}<b>${esc(x.name)}</b>${x.id === XS.g ? `<i>${ico("i-heart")}</i>` : ""}</button>`).join("")}</div>
+    <label class="xm-me xm-own ${XS.own ? "on" : ""}" data-od-id="xmas-upload"><span class="xm-up">${XS.own ? `<img src="${XS.me}" alt="你的照片">` : ico("i-user")}</span>
+      <span class="row-m"><b>${XS.own ? "已放上你的照片" : "上传你的照片 · AI 换脸"}</b><small>正脸、清楚、照片里只有你一个人 · 每次 ${SWAP_COST} 积分</small></span>
+      <span class="tbtn">${XS.own ? "换一张" : "上传"}</span><input type="file" accept="image/*" id="xmFile" hidden></label>
     <button class="xm-me" id="xmDemo" data-od-id="xmas-me"><span class="xm-up"><img src="${XM_DEMO}" alt="演示照片"></span>
       <span class="row-m"><b>用这张照片 · 一键制作</b><small>演示版直接用这张照片，马上看到你们俩一起出镜的圣诞视频</small></span>
       <span class="tbtn">制作</span></button>
@@ -8319,7 +8334,12 @@ ROUTES.xmas = { view(){
           return true;
         } catch(e){ toast("照片没载入，再点一次", "i-user"); return false; }
       };
-      const dm = $("#xmDemo", root); if(dm) dm.onclick = async () => { if(await demoMe()){ XS.to = XS.to || "朋友"; go(3); } };
+      const dm = $("#xmDemo", root); if(dm) dm.onclick = async () => { if(XS.own){ XS.own = false; XS.me = null; } if(await demoMe()){ XS.to = XS.to || "朋友"; go(3); } };
+      const fi = $("#xmFile", root); if(fi) fi.onchange = async () => {
+        const f = fi.files && fi.files[0]; if(!f) return;
+        try { XS.me = await xmShrink(f); XS.own = true; XS.ai = null; render(); toast("照片放好了，下一步写祝福", "i-user"); }
+        catch(e){ toast("这张照片读不了，换一张试试", "i-user"); }
+      };
       const keep = () => { const t = $("#xmTo", root), f = $("#xmFrom", root), c = $("#xmCustom", root);
         if(t) XS.to = t.value.trim(); if(f) XS.from = f.value.trim(); if(c) XS.custom = c.value.trim(); };
       $$("[data-xl]", root).forEach(b => b.onclick = () => { keep(); XS.lang = b.dataset.xl; render(); });
@@ -8342,7 +8362,7 @@ ROUTES.xmas = { view(){
           u.onclick = () => { v.muted = false; v.play().catch(() => {}); u.remove(); }; v.after(u);
         };
         const aiGen = async () => {
-          const api = await xmApi(); if(!api) return false;
+          const h = await xmApi(); if(!h || !(h.left > 0)) return false; const api = h.api;
           const T = $("#xmGenT", root), S2 = $("#xmGenS", root), t0 = Date.now(), cfg = { ...XS };
           T.textContent = "AI 正在生成你们俩的圣诞视频…";
           const line = XS.custom || (XS.lang === "en" ? XMAS_MSG.en : XMAS_MSG.zh)[XS.msg];
@@ -8364,11 +8384,40 @@ ROUTES.xmas = { view(){
             }
           }
         };
+        const swapGen = async () => {             // 自己的照片：把脸换进她的圣诞模板（腾讯视频换脸，一般 10 秒左右）
+          const T = $("#xmGenT", root), S2 = $("#xmGenS", root), t0 = Date.now();
+          const h = await xmApi();
+          if(!h || !(h.left > 0) || !(h.swap || []).includes(XS.g)){ if(root.isConnected){ toast("换脸服务现在没开，先给你看示范版", "i-sparkle"); tpl(); } return; }
+          if(S.pts < SWAP_COST){ toast(`积分不足，AI 换脸要 ${SWAP_COST} 积分`, "i-coin"); return tpl(); }
+          T.textContent = "AI 正在把你换进圣诞视频…";
+          const r = await (await fetch(`${h.api}/api/swap`, { method:"POST", headers:{ "Content-Type":"application/json" },
+            body:JSON.stringify({ me:XS.me, girl:XS.g, overlay:await xmOverlay({ ...XS }) }) })).json();
+          if(!r.id) throw new Error(r.error || "提交失败");
+          addPts(-SWAP_COST, "AI 换脸圣诞视频");
+          try {
+            while(true){
+              await new Promise(res => setTimeout(res, 2000));
+              const sec = Math.round((Date.now() - t0) / 1000);
+              bar.style.width = Math.min(95, sec * 6) + "%"; S2.textContent = `${sec < 6 ? "找到你的脸" : sec < 12 ? "换进她身边的位置" : "盖上祝福字卡"} · 已用 ${sec} 秒`;
+              const j = await (await fetch(`${h.api}/api/swap/${r.id}`)).json();
+              if(j.status === "failed") throw new Error(j.error || "生成失败");
+              if(j.status === "done"){
+                const blob = await (await fetch(h.api + j.url)).blob();
+                XS.ai = { blob, blobUrl:URL.createObjectURL(blob), url:h.api + j.url };
+                if(root.isConnected && XS.step === 3){ bar.style.width = "100%"; showAi(); toast("你们俩的圣诞视频好了！", "i-sparkle"); }
+                return;
+              }
+            }
+          } catch(e){ addPts(SWAP_COST, "换脸没成功，积分退回"); throw e; }
+        };
         const tpl = () => {                        // 演示：视频是现成的，直接播，不演生成过程
           const src = xmTpl(girl(XS.g), XS); XS.ai = { tpl:true, blobUrl:src, url:new URL(src, location.href).href }; showAi();
         };
         // shortcut: 演示一律用模板视频；接真人照片时把 tpl() 换回 aiGen()（Mac 上的 xmas-ai 后台）
         if(XS.ai) showAi();
+        else if(XS.own) swapGen().catch(e => { if(!root.isConnected) return;
+          toast(/detect face|face|照片没通过/i.test(e.message) ? "照片里找不到清楚的正脸，换一张试试" : "AI 现在有点忙，等一下再试", "i-user");
+          XS.step = 1; render(); });
         else if(XS.me) tpl();
         else if(false) aiGen().then(ok => { if(!ok) quick(); }).catch(e => { if(root.isConnected){ toast("AI 现在有点忙，先给你做了快速版", "i-sparkle"); quick(); } });
         else quick();
