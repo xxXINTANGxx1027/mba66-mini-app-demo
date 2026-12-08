@@ -2951,6 +2951,11 @@ img.gi{object-fit:contain;display:inline-block;vertical-align:middle;filter:drop
 .pg-cta{margin:18px 18px 0;width:calc(100% - 36px) !important;background:linear-gradient(180deg,#FF6B9A,#E8346A) !important;color:#fff !important}
 .pg-cta img.gi{filter:brightness(0) invert(1) !important}
 .pg-reg{display:flex;flex-direction:column;gap:4px}
+.pg-mode{grid-template-columns:1fr 1fr;margin-bottom:12px}
+.pg-reg.login .pg-only-reg{display:none}
+.pg-otp{display:flex;gap:8px}.pg-otp input{flex:1;min-width:0}
+.pg-otp .btn{flex:none;width:auto;min-height:44px;padding:0 14px;white-space:nowrap}.pg-otp .btn:disabled{opacity:.5}
+.pg-hint{font-size:12.5px;color:#FFD43B;min-height:0}.pg-hint:empty{display:none}
 .pg-perks{list-style:none;margin:0 0 12px;padding:12px;border-radius:14px;background:rgba(255,79,123,.1);display:flex;flex-direction:column;gap:8px}
 .pg-perks li{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#FFE3EC}.pg-perks img.gi{width:18px;height:18px}
 .pg-agree{display:flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.75);margin:2px 0 6px}
@@ -3075,7 +3080,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v87";
+const APP_VER = "v88";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3884,31 +3889,61 @@ const PG_FREE = 2, PG_OK = ["front", "pg", "greet", "join", "game"];
 const pgLogo = `<span class="pg-logo"><b>Play</b><i>Girl</i></span>`;
 function pgGate(why){
   const sh = sheet({
-    title:"注册 Play Girl", sub:why || "注册后解锁全部剧集和会员专区",
+    title:"注册 / 登录 Play Girl", sub:why || "注册后解锁全部剧集和会员专区",
     body:`<div class="pg-reg">
-      <ul class="pg-perks"><li>${ico("i-film")}全部 AI 短剧随便看</li><li>${ico("i-heart")}专属女友陪你聊天、玩游戏</li><li>${ico("i-game")}互动小游戏不限次数</li></ul>
+      <div class="xm-seg pg-mode"><button class="on" data-m="reg" data-free>注册</button><button data-m="login" data-free>登录</button></div>
+      <ul class="pg-perks pg-only-reg"><li>${ico("i-film")}全部 AI 短剧随便看</li><li>${ico("i-heart")}专属女友陪你聊天、玩游戏</li><li>${ico("i-game")}互动小游戏不限次数</li></ul>
       <label class="xm-f"><span>手机号码</span><input id="pgTel" type="tel" inputmode="tel" maxlength="15" placeholder="例如 012-345 6789"></label>
-      <label class="xm-f"><span>昵称</span><input id="pgNick" maxlength="12" placeholder="想让她怎么叫你"></label>
-      <label class="pg-agree"><input type="checkbox" id="pgAgree" checked> 我已年满 18 岁，并同意用户协议</label>
-      <p class="sm" style="color:var(--tx2)">演示版：资料只存在这台手机，不会发送到任何地方。</p></div>`,
+      <label class="xm-f"><span>密码</span><input id="pgPw" type="password" autocomplete="new-password" maxlength="32" placeholder="至少 6 位"></label>
+      <label class="xm-f"><span>短信验证码</span><div class="pg-otp"><input id="pgOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"><button class="btn btn-gh" id="pgSend" type="button" data-free>获取验证码</button></div><small class="pg-hint" id="pgHint"></small></label>
+      <label class="xm-f pg-only-reg"><span>昵称</span><input id="pgNick" maxlength="12" placeholder="想让她怎么叫你"></label>
+      <label class="pg-agree pg-only-reg"><input type="checkbox" id="pgAgree" checked> 我已年满 18 岁，并同意用户协议</label>
+      <p class="sm" style="color:var(--tx2)">演示版：不会真的发短信，验证码直接显示在上面；资料只存在这台手机。</p></div>`,
     foot:`<button class="btn btn-pri btn-w" id="pgReg" data-free>${ico("i-sparkle")}注册并进入</button>
       <button class="btn btn-gh btn-w" id="pgQuick" data-free style="margin-top:9px">${ico("i-user")}演示账号 · 直接登录</button>`
   });
-  sh.querySelector("#pgReg").onclick = () => {
-    const tel = sh.querySelector("#pgTel").value.replace(/\D/g, ""), nick = sh.querySelector("#pgNick").value.trim();
-    if(tel.length < 8){ toast("请填写手机号码", "i-user"); sh.querySelector("#pgTel").focus(); return; }
-    if(!sh.querySelector("#pgAgree").checked){ toast("请先确认年满 18 岁", "i-user"); return; }
-    enter(nick);
+  const q = s => sh.querySelector(s), box = q(".pg-reg"), telOf = () => q("#pgTel").value.replace(/\D/g, "");
+  let otp = "", otpTel = "", isLogin = false;
+  sh.querySelectorAll(".pg-mode button").forEach(b => b.onclick = () => {
+    isLogin = b.dataset.m === "login"; box.classList.toggle("login", isLogin);
+    sh.querySelectorAll(".pg-mode button").forEach(x => x.classList.toggle("on", x === b));
+    q("#pgPw").autocomplete = isLogin ? "current-password" : "new-password";
+    q("#pgReg").innerHTML = `${ico(isLogin ? "i-user" : "i-sparkle")}${isLogin ? "登录" : "注册并进入"}`;
+  });
+  q("#pgSend").onclick = () => {
+    const tel = telOf(), btn = q("#pgSend");
+    if(tel.length < 8){ toast("先填手机号码", "i-user"); q("#pgTel").focus(); return; }
+    otp = String(100000 + Math.floor(Math.random() * 900000)); otpTel = tel;   // 演示：本机生成；正式版由短信服务发送、服务器核对
+    q("#pgHint").textContent = `演示验证码：${otp}（正式版会发短信到 ${tel}）`;
+    toast(`验证码已发送（演示：${otp}）`, "i-check"); q("#pgOtp").focus();
+    let n = 60; btn.disabled = true; btn.textContent = `${n} 秒后重发`;
+    const t = setInterval(() => { n--; if(!btn.isConnected || n <= 0){ clearInterval(t); btn.disabled = false; btn.textContent = "重新获取"; } else btn.textContent = `${n} 秒后重发`; }, 1000);
+  };
+  q("#pgReg").onclick = async () => {
+    const tel = telOf(), pw = q("#pgPw").value, code = q("#pgOtp").value.trim();
+    if(tel.length < 8){ toast("请填写手机号码", "i-user"); q("#pgTel").focus(); return; }
+    if(pw.length < 6){ toast("密码至少 6 位", "i-user"); q("#pgPw").focus(); return; }
+    if(!otp){ toast("先点「获取验证码」", "i-user"); return; }
+    if(code !== otp || tel !== otpTel){ toast("验证码不对，再看一下", "i-user"); q("#pgOtp").focus(); return; }
+    if(!isLogin && !q("#pgAgree").checked){ toast("请先确认年满 18 岁", "i-user"); return; }
+    const h = await pgHash(pw);
+    if(isLogin && S.acct && S.acct.tel === tel && h && S.acct.pw !== h){ toast("密码不对", "i-user"); q("#pgPw").focus(); return; }
+    if(!isLogin) S.acct = { tel, pw:h };
+    enter(isLogin ? "" : q("#pgNick").value.trim(), isLogin);
   };
   sh.querySelector("#pgQuick").onclick = () => enter(sh.querySelector("#pgNick").value.trim());   // demo：不用填资料直接进
-  function enter(nick){
+  function enter(nick, back){
     S.registered = true; if(nick) S.nick = nick; save(); closeSheet();
     const w = document.createElement("div"); w.className = "pg-welcome";
-    w.innerHTML = `<img src="assets/logo/logo-hg.png" alt="MBA66"><b>欢迎加入${nick ? "，" + esc(nick) : ""}</b><small>正在进入会员专区…</small><i><u></u></i>`;
+    w.innerHTML = `<img src="assets/logo/logo-hg.png" alt="MBA66"><b>${back ? "欢迎回来" : "欢迎加入"}${nick ? "，" + esc(nick) : ""}</b><small>正在进入会员专区…</small><i><u></u></i>`;
     document.body.appendChild(w);
     setTimeout(() => { w.classList.add("out"); location.hash = "#home"; render(); if(!S.coached) setTimeout(() => { try { startCoach(); } catch(e){} }, 500); }, 1700);
     setTimeout(() => w.remove(), 2300);
   }
+}
+async function pgHash(p){                 // 演示版只在本机存密码的 SHA-256，不存明文
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  catch(e){ return ""; }
 }
 /* 未注册时：除了标了 data-free 的，点任何按钮 / 链接都弹注册 */
 document.addEventListener("click", e => {
