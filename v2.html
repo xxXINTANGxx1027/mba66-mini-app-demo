@@ -3086,7 +3086,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v89";
+const APP_VER = "v90";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3972,13 +3972,13 @@ ROUTES.front = { view(){
           <span class="pg-tags">${d.tag.split("·").map(t => `<i>${esc(t.trim())}</i>`).join("")}<i class="free">前 ${PG_FREE} 集免费</i></span>
           <u>${ico("i-play")}免费看第 1 集</u></span>
       </a>
+      <div class="pg-sec"><b>选集</b><small>共 ${d.eps.length} 集 · 第 ${PG_FREE + 1} 集起注册解锁</small></div>
+      <div class="pg-eps">${d.eps.map((t, i) => { const k = i + 1, free = k <= PG_FREE;
+        return `<a class="pg-ep ${free ? "" : "lk"}" href="#pg/${k}" ${free ? "data-free" : ""}><b>${String(k).padStart(2, "0")}</b><span>${esc(t)}</span><em>${free ? "免费" : ico("i-lock") + "注册"}</em></a>`; }).join("")}</div>
       <a class="xm-entry pg-xm" id="pgXm" role="button" tabindex="0" data-free>
         <span class="xm-ev">${phImg(xmImg(girl("maid")), "", "", "", "50% 14%")}<video class="lv" src="${xmVid(girl("maid"))}" poster="${xmImg(girl("maid"))}" muted autoplay loop playsinline preload="metadata" onerror="this.remove()"></video></span>
         <span class="xm-et"><em>限时 · 圣诞</em><b>圣诞祝福视频</b><small>放上你的照片，AI 生成你和她的圣诞合拍，发给朋友</small><u>${ico("i-lock")}注册后制作</u></span>
       </a>
-      <div class="pg-sec"><b>选集</b><small>共 ${d.eps.length} 集 · 第 ${PG_FREE + 1} 集起注册解锁</small></div>
-      <div class="pg-eps">${d.eps.map((t, i) => { const k = i + 1, free = k <= PG_FREE;
-        return `<a class="pg-ep ${free ? "" : "lk"}" href="#pg/${k}" ${free ? "data-free" : ""}><b>${String(k).padStart(2, "0")}</b><span>${esc(t)}</span><em>${free ? "免费" : ico("i-lock") + "注册"}</em></a>`; }).join("")}</div>
       <div class="pg-sec"><b>注册后还能玩</b><small>会员专区</small></div>
       <div class="pg-more">
         ${[["她在等你", "4 位 AI 女友，陪你聊天、换装", girl("bunny").v3], ["更多 AI 短剧", "全部剧集随便看，每周上新", girl("neko").v3], ["圣诞祝福视频", "和她一起出镜，发给朋友", girl("maid").v3]]
