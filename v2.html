@@ -2951,6 +2951,12 @@ img.gi{object-fit:contain;display:inline-block;vertical-align:middle;filter:drop
 .pg-cta{margin:18px 18px 0;width:calc(100% - 36px) !important;background:linear-gradient(180deg,#FF6B9A,#E8346A) !important;color:#fff !important}
 .pg-cta img.gi{filter:brightness(0) invert(1) !important}
 .pg-reg{display:flex;flex-direction:column;gap:4px}
+.cobrand{display:inline-flex;align-items:center;gap:7px;min-width:0;flex:none}
+.cobrand .pg-logo b,.cobrand .pg-logo i{font-size:19px}
+.cobrand em{font-style:normal;font-size:13px;font-weight:700;color:rgba(255,236,190,.6)}
+.cobrand .brandlogo{height:24px}
+.cobrand.big{gap:12px;margin-bottom:6px}.cobrand.big .pg-logo b,.cobrand.big .pg-logo i{font-size:30px}.cobrand.big em{font-size:20px}
+.pg-welcome .cobrand img{width:auto;height:40px}
 .pg-mode{grid-template-columns:1fr 1fr;margin-bottom:12px}
 .pg-reg.login .pg-only-reg{display:none}
 .pg-otp{display:flex;gap:8px}.pg-otp input{flex:1;min-width:0}
@@ -2961,8 +2967,8 @@ img.gi{object-fit:contain;display:inline-block;vertical-align:middle;filter:drop
 .pg-agree{display:flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.75);margin:2px 0 6px}
 .pg-welcome{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:radial-gradient(70% 50% at 50% 45%,#2A1F08,#07070A 75%);animation:pgIn .35s ease-out;transition:opacity .5s}
-.pg-welcome img{width:min(60vw,240px)}.pg-welcome b{font-size:20px;color:#FFE7A6}.pg-welcome small{font-size:13px;color:rgba(255,236,190,.7)}
-.pg-welcome i{width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+.pg-welcome img{width:min(60vw,240px)}.pg-welcome>b{font-size:20px;color:#FFE7A6}.pg-welcome>small{font-size:13px;color:rgba(255,236,190,.7)}
+.pg-welcome>i{width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
 .pg-welcome u{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFEA6B,#FFC400);animation:pgLoad 1.6s ease-in-out forwards}
 .pg-welcome.out{opacity:0}
 @keyframes pgLoad{to{width:100%}}
@@ -3080,7 +3086,7 @@ button.xm-me{width:100%;text-align:left;color:inherit;font:inherit}
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v88";
+const APP_VER = "v89";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -3887,6 +3893,7 @@ function watchVids(){
    ============================================================ */
 const PG_FREE = 2, PG_OK = ["front", "pg", "greet", "join", "game"];
 const pgLogo = `<span class="pg-logo"><b>Play</b><i>Girl</i></span>`;
+const coBrand = `<span class="cobrand">${pgLogo}<em>×</em><img class="brandlogo" src="assets/logo/logo-hg.png" alt="MBA66" onerror="logoFail(this,22)"></span>`;   // 联名标：Play Girl × MBA66
 function pgGate(why){
   const sh = sheet({
     title:"注册 / 登录 Play Girl", sub:why || "注册后解锁全部剧集和会员专区",
@@ -3935,7 +3942,7 @@ function pgGate(why){
   function enter(nick, back){
     S.registered = true; if(nick) S.nick = nick; save(); closeSheet();
     const w = document.createElement("div"); w.className = "pg-welcome";
-    w.innerHTML = `<img src="assets/logo/logo-hg.png" alt="MBA66"><b>${back ? "欢迎回来" : "欢迎加入"}${nick ? "，" + esc(nick) : ""}</b><small>正在进入会员专区…</small><i><u></u></i>`;
+    w.innerHTML = `<span class="cobrand big">${pgLogo}<em>×</em><img src="assets/logo/logo-hg.png" alt="MBA66"></span><b>${back ? "欢迎回来" : "欢迎加入"}${nick ? "，" + esc(nick) : ""}</b><small>正在进入会员专区…</small><i><u></u></i>`;
     document.body.appendChild(w);
     setTimeout(() => { w.classList.add("out"); location.hash = "#home"; render(); if(!S.coached) setTimeout(() => { try { startCoach(); } catch(e){} }, 500); }, 1700);
     setTimeout(() => w.remove(), 2300);
@@ -3956,7 +3963,7 @@ ROUTES.front = { view(){
   const d = DRAMAS[0];
   return {
     flush:true, ghost:true, noTabs:true,
-    bar:`${pgLogo}<button class="pg-login" data-free id="pgLogin">登录 / 注册</button>`,
+    bar:`${coBrand}<button class="pg-login" data-free id="pgLogin">登录 / 注册</button>`,
     html:`<section class="pg">
       <a class="pg-hero" href="#pg/1" data-free data-od-id="pg-hero">
         ${phImg(d.poster, d.initial, d.title, "", "50% 4%")}<video class="lv" style="object-position:50% 4%" src="${d.video}" poster="${d.poster}" muted autoplay loop playsinline preload="metadata"></video>
@@ -4081,7 +4088,7 @@ ROUTES.home = { view(){
   };
   return {
     flush:true, ghost:!LOBBY, tab:"home",
-    bar:`<img class="brandlogo" src="assets/logo/logo-hg.png" alt="MBA66" onerror="logoFail(this,22)">
+    bar:`${coBrand}
          <div class="h-topr">${ptLink()}<button class="h-dep" id="hDep">充值</button></div>`,
     html:`
     ${LOBBY ? "" : (() => { const bd = bondOf(g.id); return `
@@ -4395,7 +4402,7 @@ ROUTES.join = { view(){
   const g = girl(q.get("g") || "bunny"), code = (q.get("inv") || myInvite()).toUpperCase().slice(0, 12);
   return {
     flush:true, ghost:true, noTabs:true, tab:"home",
-    bar:`<img class="brandlogo" src="assets/logo/logo-hg.png" alt="MBA66" onerror="logoFail(this,22)"><span style="margin-left:auto"></span>`,
+    bar:`${coBrand}<span style="margin-left:auto"></span>`,
     html:`
     <section class="jn" data-od-id="join">
       <video class="stg-v" src="${g.video}" poster="${g.v3}" muted autoplay loop playsinline></video>
@@ -8497,7 +8504,7 @@ ROUTES.greet = { view(){
   const g = girl(cfg.g);
   return {
     flush:true, ghost:true, noTabs:true, tab:"home",
-    bar:`<img class="brandlogo" src="assets/logo/logo-hg.png" alt="MBA66" onerror="logoFail(this,22)"><span style="margin-left:auto"></span>`,
+    bar:`${coBrand}<span style="margin-left:auto"></span>`,
     html:`<section class="xm-greet" data-od-id="greet">
       <canvas id="xgC" width="720" height="1280"></canvas>
       <div class="xg-c"><b>${esc(cfg.from || "朋友")} 送你一段圣诞祝福</b>
