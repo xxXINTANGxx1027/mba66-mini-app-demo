@@ -3193,7 +3193,7 @@ document.documentElement.lang = { zh:"zh-CN", en:"en", ms:"ms" }[UI_LANG];
 
 <script>
 /* 自动更新：GitHub Pages 会缓存页面约 10 分钟；发现线上有新版就换个地址重新打开，避免看到旧版 */
-const APP_VER = "v91";
+const APP_VER = "v92";
 (function(){
   if(location.protocol === "file:") return;
   fetch(location.pathname + "?vchk=" + Date.now(), { cache:"no-store" }).then(r => r.text()).then(t => {
@@ -4066,6 +4066,7 @@ document.addEventListener("click", e => {
   if(!el || el.closest("[data-free]") || el.closest("#sheet")) return;
   e.preventDefault(); e.stopPropagation(); pgGate();
 }, true);
+I18N_SKIP.add("语言 · Language · Bahasa");
 const LANG_SHORT = { zh:"中文", en:"EN", ms:"BM" }, LANG_NAME = { zh:"中文", en:"English", ms:"Bahasa Melayu" };
 function langSheet(){
   const sh = sheet({ title:"语言 · Language · Bahasa", sub:"",
