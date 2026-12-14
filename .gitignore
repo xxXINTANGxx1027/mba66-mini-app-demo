@@ -1,1 +1,5 @@
 _local/
+.DS_Store
+server/.env
+server/out/
+__pycache__/
