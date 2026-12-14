@@ -2,7 +2,7 @@
 
 前台只通过 [`js/api.js`](../js/api.js) 跟后台说话。把 [`config.json`](../config.json) 的 `api` 填上后台网址，前台就从「演示模式」切到「正式模式」，下面这些接口会被调用。
 
-完整的业务规则、MBA66 要回复的问题、换脸的上线清单，看「Backend 对接说明」文档（XT 发的链接）。这份只写接口格式。
+完整的业务规则、MBA66 要回复的问题、换脸的上线清单，看 [Backend 对接说明](backend/index.html)（网页版：https://xxxintangxx1027.github.io/mba66-mini-app-demo/docs/backend/ ）。这份只写手机 → 小程序后台的接口格式。
 
 ## 通用约定
 

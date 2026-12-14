@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBA66 × Play Girl · Backend 对接说明</title>
+<meta name="claude:search" content="Play Girl 小程序与 MBA66 的 Backend 对接说明网页：用户注册和验证码流程、积分接口、接口草稿、注意事项和要 MBA66 回复的清单，附中英马来三语首页截图。白底长文档，粉色章节编号和表格。">
+<style>
+@page { size: A4; margin: 14mm 14mm 16mm; }
+:root { --ink:#1d1a1f; --muted:#6b6470; --line:#e7e2ea; --pink:#e8457f; --gold:#b8892f; --soft:#faf6f8; --green:#2f8a57; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif; color:var(--ink); font-size:10.3pt; line-height:1.6; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+h1 { font-size:25pt; line-height:1.25; margin:0 0 5mm; }
+h2 { font-size:15pt; margin:0 0 3mm; padding-bottom:2mm; border-bottom:2px solid var(--ink); display:flex; align-items:baseline; gap:3mm; }
+h2 .n { color:var(--pink); font-size:12pt; font-weight:800; }
+h3 { font-size:11.3pt; margin:5mm 0 2mm; break-after:avoid; }
+p { margin:0 0 2.5mm; }
+.muted { color:var(--muted); }
+section { break-before: page; }
+section.first { break-before: auto; }
+.cover { height: 255mm; display:flex; flex-direction:column; justify-content:space-between; }
+.brand { display:flex; align-items:center; gap:4mm; font-weight:800; font-size:13pt; }
+.brand img { height:11mm; }
+.pg { font-family:"Helvetica Neue",Arial,sans-serif; font-weight:800; font-size:16pt; }
+.pg i { color:var(--pink); font-family:Georgia,serif; }
+.x { color:var(--muted); font-weight:400; }
+.kicker { color:var(--pink); font-weight:700; letter-spacing:2px; font-size:10pt; margin-bottom:3mm; }
+.links { border:1px solid var(--line); border-radius:3mm; padding:4mm 5mm; background:var(--soft); }
+.links div { display:grid; grid-template-columns:24mm 1fr; gap:3mm; padding:1.2mm 0; }
+.links b { color:var(--muted); font-weight:600; }
+.flow { display:flex; align-items:stretch; gap:2mm; margin:3mm 0; }
+.flow .st { flex:1 1 0; border:1.5px solid var(--ink); border-radius:2.5mm; padding:2.5mm 3mm; font-size:9.3pt; line-height:1.45; background:#fff; }
+.flow .st b { display:block; font-size:10.3pt; margin-bottom:1mm; }
+.flow .st.pk { border-color:var(--pink); background:#fff3f7; }
+.flow .st.gd { border-color:var(--gold); background:#fbf6ec; }
+.flow .ar { align-self:center; color:var(--muted); font-size:9pt; text-align:center; line-height:1.3; min-width:18mm; }
+.flow .ar span { display:block; font-size:14pt; color:var(--ink); }
+table { width:100%; border-collapse:collapse; margin:2mm 0 4mm; font-size:9.5pt; }
+th, td { border:1px solid var(--line); padding:1.8mm 2.4mm; text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:700; }
+tr { break-inside:avoid; }
+.note { border-left:3px solid var(--pink); background:#fff3f7; padding:2.5mm 4mm; border-radius:0 2mm 2mm 0; margin:3mm 0; font-size:9.6pt; }
+.note.gd { border-color:var(--gold); background:#fbf6ec; }
+ul, ol { margin:1mm 0 3mm; padding-left:5mm; } li { margin:.8mm 0; }
+code { font-family:Menlo,monospace; font-size:8.6pt; background:#f1edf2; padding:.3mm 1.2mm; border-radius:1mm; }
+pre { font-family:Menlo,monospace; font-size:8.3pt; line-height:1.45; background:#1d1a1f; color:#f4eef6; padding:3mm 4mm; border-radius:2mm; margin:1.5mm 0 3mm; white-space:pre-wrap; break-inside:avoid; }
+.tag { display:inline-block; font-size:8.3pt; font-weight:700; padding:.2mm 2mm; border-radius:9mm; white-space:nowrap; }
+.tag.ok { background:#e5f4ea; color:var(--green); }
+.tag.todo { background:#fff0d9; color:#9a6411; }
+.tag.ask { background:#ffe4ee; color:#c2245d; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+.card { border:1px solid var(--line); border-radius:3mm; padding:3mm 4mm; break-inside:avoid; }
+.card h4 { margin:0 0 1.5mm; font-size:10.5pt; }
+.shots { display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; margin-top:3mm; }
+.shot img { width:100%; max-height:92mm; object-fit:cover; object-position:top; border-radius:3mm; border:1px solid #d9d3dc; display:block; }
+.shot .cap { margin-top:1.5mm; font-size:8.8pt; color:var(--muted); }
+.big { font-size:11pt; }
+.cost table { font-size:8.5pt; margin-bottom:2mm; } .cost th, .cost td { padding:1mm 2mm; } .cost p { font-size:9.2pt; margin:1.2mm 0; } .cost h3 { margin:2.6mm 0 1.2mm; } .cost .note { margin:2mm 0; padding:2mm 3.5mm; }
+.shots.langs { grid-template-columns:repeat(3,52mm); justify-content:center; } .shots.langs .shot img { max-height:66mm; }
+.notes8 .card p { margin:0; font-size:9.6pt; } .notes8 .two { gap:3.5mm; } .notes8 .card { padding:2.5mm 3.5mm; }
+.tight table { font-size:9pt; margin-bottom:2.5mm; } .tight th, .tight td { padding:1.4mm 2.2mm; } .tight h3 { margin:3.5mm 0 1.5mm; }
+
+
+
+@media screen {
+  html { background:#f1edf0; color-scheme:light; }
+  body { background:#fff; max-width:860px; margin:24px auto; padding:40px clamp(16px,5vw,56px); box-shadow:0 2px 24px rgba(0,0,0,.08); border-radius:10px; overflow-x:clip; }
+  section { margin-top:14mm; }
+  .cover { height:auto; gap:8mm; }
+  .links a { color:var(--pink); font-weight:700; }
+  img { max-width:100%; height:auto; }
+  .brand img { height:11mm; width:auto; }
+}
+@media screen and (max-width:600px) {
+  body { margin:0; border-radius:0; box-shadow:none; font-size:15px; }
+  table { display:block; overflow-x:auto; font-size:13px; }
+  .links span { overflow-wrap:anywhere; }
+  .shots, .shots.langs { grid-template-columns:1fr !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<section class="first cover">
+  <div class="brand"><span class="pg">Play<i>Girl</i></span><span class="x">×</span><img src="img/logo-hg.png" alt="MBA66"></div>
+  <div>
+    <div class="kicker">INTEGRATION GUIDE</div>
+    <h1>MBA66 × Play Girl 小程序<br>Backend 对接说明与注意事项</h1>
+    <p class="big">账号怎么接、两边积分怎么连、接口草稿、上线前要注意什么，以及要 MBA66 回复的事。</p>
+    <p class="muted">根据 2026-12-07 在 MBA66（Dataran Sunway Kota Damansara）的会议整理，12-08 按 Seeder 意见更新：用户在小程序注册，资料送到 MBA66 验证。会议录音有部分听不清，如有出入，以双方书面确认为准。</p>
+  </div>
+  <div class="links">
+    <div><b>演示链接</b><span>https://xxxintangxx1027.github.io/mba66-mini-app-demo/v2.html</span></div>
+    <div><b>代码仓库</b><span>https://github.com/xxXINTANGxx1027/mba66-mini-app-demo（先看 README.md 和 docs/API.md）</span></div>
+    <div><b>当前版本</b><span>v93（2026-12-14）· 已有中文 / English / Bahasa Melayu</span></div>
+    <div><b>整理</b><span>Seeder</span></div>
+    <div><b>给谁看</b><span>MBA66 业务负责人 + 技术负责人</span></div>
+  </div>
+</section>
+<section>
+  <h2><span class="n">01</span>一页看懂</h2>
+  <p>Play Girl 是一个网页小程序：用户在里面看短剧、陪 AI 女友玩、做圣诞 AI 换脸，靠打卡、玩游戏、分享赚积分，再用积分解锁内容、换 MBA66 的奖励。真正的充值和游戏在 MBA66 那边进行。</p>
+
+  <h3>要接的只有三条线</h3>
+  <table>
+    <tr><th style="width:18%">哪条线</th><th>做什么</th><th style="width:27%">谁要准备</th></tr>
+    <tr><td><b>① 账号</b></td><td>用户<b>在小程序里注册</b>，填的手机号、验证码、密码<b>全部送到 MBA66 验证</b>，由 MBA66 开户口。注册完就是 MBA66 会员，两边是同一个户口。</td><td>MBA66：发验证码、注册、登录、重设密码接口<br>我们：注册 / 登录页面，三种语言</td></tr>
+    <tr><td><b>② 积分</b></td><td>小程序里赚分、花分记在小程序的积分账本；MBA66 那边有动作（充值、游戏、活动）就通知加分；兑换奖励时调 MBA66 接口把奖金加进户口。</td><td>MBA66：加分通知 + 入账接口 + 积分规则<br>我们：积分账本 + 收通知 + 发兑换</td></tr>
+    <tr><td><b>③ 跳转</b></td><td>「充值」「去 MBA66 玩」按钮直接跳到 MBA66，已经登录的不用再登录。</td><td>MBA66：给跳转链接</td></tr>
+  </table>
+
+  <h3>现在的进度</h3>
+  <table>
+    <tr><th style="width:30%">项目</th><th style="width:16%">状态</th><th>说明</th></tr>
+    <tr><td>小程序前台（演示版）</td><td><span class="tag ok">已完成</span></td><td>短剧、女友、积分、奖励、圣诞换脸、注册 / 登录页面都能点</td></tr>
+    <tr><td>中文 / English / Bahasa Melayu</td><td><span class="tag ok">已完成</span></td><td>v91 上线：首页右上角和「我的 → 设置」都能切换，选了会记住</td></tr>
+    <tr><td>联名 logo、窄屏手机顶栏</td><td><span class="tag ok">已完成</span></td><td>小屏手机上「充值」不再挤成两行</td></tr>
+    <tr><td>注册 / 登录接 MBA66</td><td><span class="tag ask">等 MBA66 接口</span></td><td>页面已做好（手机号 + 密码 + 验证码）；验证要接 MBA66（第 02 节）</td></tr>
+    <tr><td>圣诞 AI 换脸</td><td><span class="tag todo">能用，未上服务器</span></td><td>腾讯换脸已接通；后台暂时跑在我们的电脑上</td></tr>
+    <tr><td>积分和 MBA66 打通</td><td><span class="tag ask">等 MBA66</span></td><td>要 MBA66 定积分规则和接口（第 04 节）</td></tr>
+  </table>
+
+  <div class="note">最需要 MBA66 先回复的：<b>注册 / 登录接口</b>、<b>积分规则</b>、<b>测试环境</b>。这三样到了，我们就能开始联调。</div>
+</section><section>
+  <h2><span class="n">02</span>账号对接：在小程序注册，资料送 MBA66 验证</h2>
+  <p>用户只看到小程序的注册页（三种语言）。他填的资料<b>不存在小程序这边</b>，而是由小程序后台转给 MBA66：手机号对不对、验证码对不对、密码合不合规，<b>全部由 MBA66 判断</b>，通过了由 MBA66 开户口。</p>
+
+  <h3>注册流程</h3>
+  <div class="flow">
+    <div class="st pk"><b>① 填手机号</b>点「获取验证码」</div>
+    <div class="ar"><span>→</span>小程序后台转发</div>
+    <div class="st gd"><b>MBA66 发验证码</b>检查号码格式、有没有注册过，发短信</div>
+    <div class="ar"><span>→</span></div>
+    <div class="st pk"><b>② 填验证码 + 密码</b>昵称、邀请码（可选）、18 岁确认</div>
+  </div>
+  <div class="flow">
+    <div class="st pk"><b>③ 点「注册」</b>资料一起送出</div>
+    <div class="ar"><span>→</span>小程序后台转发</div>
+    <div class="st gd"><b>MBA66 验证并开户</b>验证码、密码规则都过了才开户，回传会员号</div>
+    <div class="ar"><span>→</span></div>
+    <div class="st"><b>④ 小程序建资料</b>用会员号开积分账本、女友进度，发注册积分</div>
+  </div>
+
+  <h3>登录、忘记密码、老会员</h3>
+  <ul>
+    <li><b>登录：</b>手机号 + 密码，送 MBA66 验证，通过后发一个登录凭证（token）给小程序。</li>
+    <li><b>MBA66 老会员：</b>直接用他在 MBA66 的手机号 + 密码登录，<b>不用再注册</b>。第一次进来时小程序自动给他建资料。</li>
+    <li><b>从 MBA66 app 点进来：</b>MBA66 app 带上签名凭证打开小程序，直接是登录状态。</li>
+    <li><b>忘记密码：</b>手机号 → MBA66 发验证码 → 填新密码，由 MBA66 改。</li>
+  </ul>
+
+  <h3>MBA66 要检查的项目和回给我们的提示</h3>
+  <table>
+    <tr><th style="width:32%">情况</th><th style="width:24%">回传代码</th><th>小程序怎么提示用户</th></tr>
+    <tr><td>手机号格式不对</td><td><code>PHONE_INVALID</code></td><td>请输入正确的手机号</td></tr>
+    <tr><td>这个号码已经注册过</td><td><code>PHONE_EXISTS</code></td><td>这个号码已经是 MBA66 会员，请直接登录</td></tr>
+    <tr><td>验证码错 / 过期</td><td><code>OTP_WRONG</code> / <code>OTP_EXPIRED</code></td><td>验证码不对或已过期，请重新获取</td></tr>
+    <tr><td>验证码发太频繁</td><td><code>OTP_TOO_MANY</code></td><td>请 60 秒后再试（每天上限由 MBA66 定）</td></tr>
+    <tr><td>密码不合规</td><td><code>PASSWORD_WEAK</code></td><td>密码至少 6 位（规则以 MBA66 为准）</td></tr>
+    <tr><td>登录密码错 / 户口被锁</td><td><code>WRONG_PASSWORD</code> / <code>LOCKED</code></td><td>手机号或密码不对 / 户口暂时不能登录，请联系客服</td></tr>
+  </table>
+  <p class="muted">提示文字由小程序按用户选的语言显示（中文 / English / Bahasa Melayu）。</p>
+
+  <div class="two">
+    <div class="card"><h4>小程序这边存什么</h4><p style="margin:0">MBA66 会员号、手机号（只用来显示和对账）、昵称、语言、积分账本、女友进度。<b>不存密码，不存验证码。</b></p></div>
+    <div class="card"><h4>短信谁发</h4><p style="margin:0">验证码由 MBA66 现有的短信服务发，费用走 MBA66。我们不另外开短信服务。手机号统一存成 <code>+60123456789</code> 这种格式。</p></div>
+  </div>
+</section><section>
+  <h2><span class="n">03</span>积分对接：两边怎么连起来</h2>
+  <p>两边<b>各自记自己的积分</b>：小程序积分记在小程序的积分账本（本节最后有格式），MBA66 的积分和余额还在 MBA66。不合并成一个数据库，用下面的接口互相通知。会上说「通知和查询两种都要」，所以都做。</p>
+
+  <h3>① MBA66 → 小程序：有动作就通知加分</h3>
+  <div class="flow">
+    <div class="st gd"><b>会员在 MBA66 做了动作</b>充值、玩游戏、参加活动</div>
+    <div class="ar"><span>→</span>通知</div>
+    <div class="st"><b>小程序收到</b>按规则加分，写明来源：「MBA66 充值 +50」</div>
+    <div class="ar"><span>→</span></div>
+    <div class="st pk"><b>用户在小程序看到</b>积分明细里每一笔都写清楚从哪来</div>
+  </div>
+  <p class="muted">每个动作给多少分，由 MBA66 算好后告诉我们；或者给我们一份规则表，我们照表算。</p>
+
+  <h3>② 小程序 → MBA66：兑换奖励时入账</h3>
+  <div class="flow">
+    <div class="st pk"><b>用户在小程序兑换</b>例如 500 分换 RM5 免费礼金</div>
+    <div class="ar"><span>→</span>入账接口</div>
+    <div class="st gd"><b>MBA66 把奖金加进户口</b>回传成功和单号</div>
+    <div class="ar"><span>→</span></div>
+    <div class="st"><b>小程序扣分</b>MBA66 没回成功就不扣分，提示稍后再试</div>
+  </div>
+
+  <h3>③ 查询和对账</h3>
+  <ul>
+    <li>小程序可以按时间段拉 MBA66 的加分记录，万一某次通知漏了，可以补回来。</li>
+    <li>每天对一次账：兑换出去的笔数、金额，两边要对得上。</li>
+  </ul>
+
+  <h3>④ 充值按钮</h3>
+  <p>「充值」只是入口，按了直接跳到 MBA66 充值页（带上登录凭证和来源 <code>ref=playgirl</code>）。真正的充值、优惠、到账都在 MBA66，小程序不经手钱。</p>
+
+  <div class="note">兑换出去的奖金有没有流水或提款限制？会上问到时，录音听来是「没有」。这一条直接关系到被刷的风险，请 MBA66 再确认一次。</div>
+
+  <h3 style="margin-top:6mm">积分账本：每一笔记什么</h3>
+  <table>
+    <tr><th style="width:24%">字段</th><th style="width:36%">例子</th><th>说明</th></tr>
+    <tr><td><code>id</code></td><td>PG-L-000123</td><td>这一笔的编号</td></tr>
+    <tr><td><code>member_id</code></td><td>M10086</td><td>MBA66 会员号</td></tr>
+    <tr><td><code>change</code></td><td>+10 / −100</td><td>加或减多少</td></tr>
+    <tr><td><code>balance</code></td><td>790</td><td>这笔之后的余额</td></tr>
+    <tr><td><code>type</code></td><td>earn / spend / redeem / refund / sync</td><td>赚 / 花 / 换奖励 / 退回 / MBA66 同步过来的</td></tr>
+    <tr><td><code>source</code></td><td>checkin, game, invite, drama, outfit, swap, mba66_topup…</td><td>从哪个功能来</td></tr>
+    <tr><td><code>label</code></td><td>每日打卡 / AI 换脸圣诞视频</td><td>给用户看的说明（按用户语言显示）</td></tr>
+    <tr><td><code>ref</code></td><td>E20261208-0001 / C998877</td><td>对应 MBA66 的通知编号或入账单号</td></tr>
+    <tr><td><code>created_at</code></td><td>2026-12-08 20:15 (+08:00)</td><td>时间，统一用马来西亚时间</td></tr>
+  </table>
+  <h3>同步规则</h3>
+  <ul>
+    <li><b>MBA66 通知加分：</b>同一个通知编号只算一次，重复发不会重复加。</li>
+    <li><b>兑换奖励：</b>先问 MBA66 入账，成功了才扣分；网络断了可以用同一个编号重试，不会重复入账。</li>
+    <li><b>余额以小程序账本为准</b>（小程序积分）；MBA66 户口里的钱以 MBA66 为准。</li>
+    <li><b>每日上限、每周次数</b>都在小程序后台检查，不靠前台页面，防止有人改网页刷分。</li>
+  </ul>
+</section><section>
+  <h2><span class="n">04</span>接口草稿（给技术看）</h2>
+  <p class="muted">这是我们建议的格式。如果 MBA66 已经有现成接口，以 MBA66 的为准，我们来配合。全部走 HTTPS，用双方约定的密钥签名（HMAC-SHA256），防止被伪造。所有请求都从小程序后台发，不从用户手机直接发。</p>
+
+  <p class="muted">前台已经接好接口，只差后台：手机 → 小程序后台这一段的格式写在代码仓库的 docs/API.md；在 config.json 填上后台网址，前台就从演示模式切到正式模式。下面是小程序后台 → MBA66 这一段。</p>
+
+  <h3>账号（我们 → MBA66）</h3>
+<pre>POST /otp/send        { "phone": "+60123456789", "purpose": "register" }      // register / reset
+→ { "ok": true, "resend_after": 60 }      或 { "ok": false, "code": "PHONE_EXISTS" }
+
+POST /register        { "phone": "+60123456789", "otp": "368606", "password": "******",
+                        "nickname": "Ah Ming", "lang": "ms", "invite": "PG7K3Q", "ref": "playgirl" }
+→ { "ok": true, "member_id": "M10086", "token": "…" }   或 { "ok": false, "code": "OTP_WRONG" }
+
+POST /login           { "phone": "+60123456789", "password": "******" }
+→ { "ok": true, "member_id": "M10086", "token": "…" }
+
+POST /password/reset  { "phone": "+60123456789", "otp": "…", "new_password": "******" }</pre>
+
+  <h3>从 MBA66 app 免登录进入</h3>
+<pre>https://〈小程序网址〉/v2.html?t=〈token〉
+token 内容（MBA66 签名，5 分钟内有效）：{ "member_id": "M10086", "phone": "+60123456789", "exp": 1765190400 }</pre>
+
+  <h3>积分</h3>
+<pre>POST 〈我们〉/mba66/points          // MBA66 → 我们：有动作就通知加分
+{ "event_id": "E20261208-0001", "member_id": "M10086", "source": "topup",
+  "points": 50, "note": "充值 RM50", "occurred_at": "2026-12-08T20:15:00+08:00" }
+→ { "ok": true }                       // 同一个 event_id 只算一次
+
+POST 〈MBA66〉/credit                 // 我们 → MBA66：兑换奖励入账
+{ "request_id": "PG-R-000123", "member_id": "M10086", "reward_id": "free_bonus",
+  "amount_rm": 5.00, "points_used": 500 }
+→ { "ok": true, "credit_ref": "C998877" }   // 同一个 request_id 不会重复入账
+
+GET  〈MBA66〉/points/events?member_id=M10086&amp;since=2026-12-01   // 对账、补漏</pre>
+
+  <h3>充值跳转</h3>
+<pre>https://〈MBA66 充值页〉?token=〈登录凭证〉&amp;ref=playgirl</pre>
+
+  <div class="note gd"><b>需要 MBA66 给的：</b>测试环境网址、接口文档（或确认用上面的格式）、签名密钥、技术联系人、充值页和 app 入口的链接、密码规则、验证码有效时间和每天上限。</div>
+</section><section>
+  <h2><span class="n">05</span>功能清单：每个功能后台做什么</h2>
+  <p>小程序里每个功能，用户看到什么、后台要做什么、要 MBA66 配合什么，一张表看完。</p>
+  <table>
+    <tr><th style="width:17%">功能</th><th style="width:22%">用户做什么</th><th>后台做什么</th><th style="width:20%">要 MBA66 做什么</th></tr>
+    <tr><td><b>注册 / 登录 / 忘记密码</b></td><td>填手机号、验证码、密码</td><td>原样转发给 MBA66，不存密码和验证码；拿到会员号后建小程序资料（昵称、语言、积分账本）</td><td>发验证码、注册、登录、重设密码接口</td></tr>
+    <tr><td><b>每日打卡</b></td><td>每天点一次打卡</td><td>一天只记一次，+10 分；连续 7 天送大礼</td><td>—</td></tr>
+    <tr><td><b>亲密游戏</b></td><td>和女友玩小游戏</td><td>按段位算分，每局最多 +30；每天给分的局数上限在后台检查，不靠前台</td><td>定每天上限</td></tr>
+    <tr><td><b>邀请 / 分享</b></td><td>分享短剧或邀请链接</td><td>好友真的点开才加分，+20 / 人，每天最多 5 人；好友注册另送新人分</td><td>—</td></tr>
+    <tr><td><b>圣诞祝福</b></td><td>选女友、语言、祝福语，发给朋友</td><td>生成分享链接，朋友打开就能看；每天第一次分享 +20</td><td>—</td></tr>
+    <tr><td><b>解锁内容</b></td><td>用分解锁短剧、衣柜、私密视频、送礼、换场景</td><td>扣分、记一笔账、记住已解锁，换手机登录也还在</td><td>—</td></tr>
+    <tr><td><b>AI 换脸</b></td><td>上传自拍，生成和女友的圣诞视频</td><td>照片送腾讯换脸，约 5–15 秒出片；扣 100 分，找不到脸或失败自动退分</td><td>—</td></tr>
+    <tr><td><b>兑换奖励</b></td><td>用分换 Free Bonus、新人礼、回归礼、周边</td><td>先调 MBA66 入账接口，成功了才扣分；同一个编号重试不会重复入账</td><td>入账接口、奖励规则、周边发货</td></tr>
+    <tr><td><b>MBA66 动作加分</b></td><td>在 MBA66 充值、玩游戏、参加活动</td><td>收到 MBA66 的通知按规则加分，写明来源；同一个通知编号只算一次</td><td>发加分通知、定换算规则</td></tr>
+    <tr><td><b>充值 / 去 MBA66 玩</b></td><td>点「充值」或「去玩」</td><td>带登录凭证跳到 MBA66，已登录的不用再登录</td><td>给跳转链接，认登录凭证</td></tr>
+    <tr><td><b>积分明细 / 对账</b></td><td>在「我的」看每一笔积分</td><td>每一笔只加不改，退分另记一笔；可以按会员号拉记录对账</td><td>对账接口（可选）</td></tr>
+    <tr><td><b>三种语言</b></td><td>切换中文 / English / Bahasa Melayu</td><td>记住用户选的语言，提示和错误文字按语言显示</td><td>—</td></tr>
+  </table>
+</section><section>
+  <h2><span class="n">06</span>圣诞 Reels 与 AI 换脸：后台需求</h2>
+  <p>圣诞祝福有两种玩法：一是直接发现成的圣诞短片，二是上传自拍，用 AI 把片里的男生换成自己。第一种不用后台；第二种要后台。</p>
+
+  <h3>现成短片（不用后台）</h3>
+  <ul>
+    <li>4 位女友 × 中文 / 英文 × 3 句祝福 = <b>24 条竖屏短片</b>（720×1280，8 秒，有声音），都是先做好的文件，放在网站上就能播。</li>
+    <li>用户填「给谁」「我是谁」、选祝福语，前台把字卡盖在视频上，生成一个分享链接；朋友打开就看到这条祝福。</li>
+    <li>每天第一次分享 +20 分，照「功能清单」那一行记账。</li>
+  </ul>
+
+  <h3>AI 换脸（要后台）</h3>
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">步骤</th><th>后台做什么</th></tr>
+    <tr><td>1</td><td>用户上传自拍</td><td>前台先把照片缩到长边 1280 的 JPG；后台收照片、选的女友、语言、祝福字卡（透明 PNG）</td></tr>
+    <tr><td>2</td><td>扣分</td><td>扣 100 分，记一笔账</td></tr>
+    <tr><td>3</td><td>送去换脸</td><td>调腾讯云「人脸融合 · 视频换脸」（新加坡区），每位女友对应一条已审核通过的圣诞模板</td></tr>
+    <tr><td>4</td><td>等结果</td><td>每 3 秒问一次进度，一般 5–15 秒出片；超过 5 分钟算失败</td></tr>
+    <tr><td>5</td><td>合成</td><td>下载换好的视频，裁成 720×1280，盖上祝福字卡，保留声音，存成 MP4</td></tr>
+    <tr><td>6</td><td>给用户</td><td>回传视频网址，用户在小程序里看，也能分享出去</td></tr>
+    <tr><td>✕</td><td>失败</td><td>照片里找不到脸、照片不清楚、换脸失败或超时：告诉用户换一张，<b>积分退回</b>（另记一笔退分）</td></tr>
+  </table>
+
+  <h3>接口（我们自己的，现在已能用）</h3>
+  <pre>POST 〈我们〉/api/swap        // 提交换脸
+{ "girl": "maid", "me": "data:image/jpeg;base64,…", "overlay": "data:image/png;base64,…",
+  "lang": "zh", "to": "小明", "line": "圣诞快乐！愿你今年所有的愿望都实现～" }
+→ { "id": "0643fd0acc67" }
+
+GET  〈我们〉/api/swap/0643fd0acc67   // 查进度
+→ { "status": "queued | generating | composing | done | failed", "url": "…mp4", "error": null, "secs": 12 }</pre>
+
+  <h3>上线前要做的</h3>
+  <table>
+    <tr><th style="width:28%">项目</th><th>要求</th></tr>
+    <tr><td>搬到服务器</td><td>现在跑在我们的电脑上，用临时网址；上线要放到固定的服务器和域名，电脑关了也能用</td></tr>
+    <tr><td>密钥只放后台</td><td>腾讯云的密钥、模板编号只放在服务器上，前台网页里不能出现</td></tr>
+    <tr><td>次数上限</td><td>现在全站每天最多 40 次，防止被刷；上线后改成每人每天几次，加全站总上限</td></tr>
+    <tr><td>输入检查</td><td>照片最大 15 MB；「给谁」最多 16 个字，祝福语最多 80 个字；只接受 4 位女友</td></tr>
+    <tr><td>照片和视频保留多久</td><td>自拍是个人资料（PDPA）：建议出片后就删自拍，生成的视频保留 30 天；上传前让用户勾选同意</td></tr>
+    <tr><td>存储和流量</td><td>每条成片约 2 MB；视频放云存储，用 CDN 播放</td></tr>
+    <tr><td>新年版</td><td>流程一样，只换模板视频和字卡：每位女友再做一条新年模板，送腾讯审核后填进后台</td></tr>
+  </table>
+
+  <h3>要 MBA66 定的</h3>
+  <ul>
+    <li>AI 换脸第一次是否免费，每人每天最多几次。</li>
+    <li>用户自拍和成片保留多久，同意条款怎么写。</li>
+  </ul>
+</section><section class="notes8">
+  <h2><span class="n">07</span>注意事项</h2>
+  <div class="two">
+    <div class="card"><h4>1. 后台要先搬到服务器</h4>
+      <p>换脸、积分、转发注册的后台现在跑在我们的电脑上，电脑关了就退回示范版。正式上线前一定要搬到服务器，由我们做。</p></div>
+    <div class="card"><h4>2. 密码只在 MBA66</h4>
+      <p>小程序后台只是转发，不保存密码和验证码，日志里也不记。这样小程序这边出任何问题都不会漏出会员密码。</p></div>
+    <div class="card"><h4>3. AI 换脸要限次数</h4>
+      <p>每次扣 100 分，失败自动退分。建议每人每天限次数；第一次是否免费请 MBA66 决定。</p></div>
+    <div class="card"><h4>4. 个人资料</h4>
+      <p>手机号和用户上传的自拍都属于个人资料，要符合马来西亚个人资料保护法（PDPA）。注册时让用户勾选同意；正式版做到自拍换完就删，不留底。</p></div>
+    <div class="card"><h4>5. 内容尺度</h4>
+      <p>性感但不露骨，只给 18 岁以上，注册要确认年龄。所有人物都是 AI 生成的，不用真人照片。投 FB / IG 广告的素材要用更干净的版本。</p></div>
+    <div class="card"><h4>6. 社交专页</h4>
+      <p>会上提到专页被翻版、甚至被封的风险。建议为 AI 角色新开 IG / FB 专页，链接放 Linktree，不在帖子里直接放敏感链接。</p></div>
+    <div class="card"><h4>7. 三种语言</h4>
+      <p>界面文字已有中 / 英 / 马来文。短剧视频里烧进去的字幕、圣诞视频的字卡还是原来的语言（祝福字卡可选中文或英文）；要马来文字幕需要另外出片。</p></div>
+    <div class="card"><h4>8. 先保守，再调整</h4>
+      <p>头 2–3 个月用保守的积分和奖金数字，每个月看一次数据（注册数、兑换数、换脸次数、成本），3 个月后一起复盘。</p></div>
+  </div>
+
+  <h3>三种语言的样子</h3>
+  <div class="shots langs">
+    <div class="shot"><img src="img/home-zh.png"><div class="cap">中文</div></div>
+    <div class="shot"><img src="img/home-en.png"><div class="cap">English</div></div>
+    <div class="shot"><img src="img/home-ms.png"><div class="cap">Bahasa Melayu（首页右上角或「我的 → 设置」切换）</div></div>
+  </div>
+</section><section>
+  <h2><span class="n">08</span>会上提到的内容和页面</h2>
+  <table>
+    <tr><th style="width:36%">项目</th><th style="width:15%">状态</th><th>说明</th></tr>
+    <tr><td>联名 logo（Play Girl × MBA66）</td><td><span class="tag ok">已完成</span></td><td>v89</td></tr>
+    <tr><td>首页视频下面直接接选集</td><td><span class="tag ok">已完成</span></td><td>v90</td></tr>
+    <tr><td>中文 / English / Bahasa Melayu</td><td><span class="tag ok">已完成</span></td><td>v91；视频里的字幕不在内</td></tr>
+    <tr><td>首页顶部放「精彩片段」</td><td><span class="tag todo">待素材</span></td><td>像 FB 广告那种 1–2 分钟的精华剪辑，点进去从第 1 集开始看</td></tr>
+    <tr><td>圣诞歌 MV 放首页</td><td><span class="tag todo">待做</span></td><td>首页下方放一个可以一直播的小播放器</td></tr>
+    <tr><td>新年版换脸模板</td><td><span class="tag todo">圣诞版确认后</span></td><td>流程和圣诞版一样，换模板和字卡</td></tr>
+    <tr><td>8 集 / 12 集短剧提案</td><td><span class="tag todo">Seeder 写</span></td><td>含广告植入：8 集里约 2 集、12 集里约 4 集，不要太硬</td></tr>
+    <tr><td>AI 角色社交专页 + Linktree</td><td><span class="tag ask">待定谁开</span></td><td>我们开好再分享给 MBA66，或 MBA66 开</td></tr>
+    <tr><td>真手机、Telegram 里实测</td><td><span class="tag todo">待做</span></td><td>上服务器后做</td></tr>
+  </table>
+
+  <h2 style="margin-top:7mm"><span class="n">09</span>要 MBA66 回复的清单</h2>
+  <ol>
+    <li>注册 / 登录 / 发验证码 / 重设密码接口（或确认用第 04 节的格式），密码规则、验证码有效时间和每天上限。</li>
+    <li>每个动作给多少分、每天上限。</li>
+    <li>积分换奖金：多少分换 RM 多少，每人每周上限；注册送的分能不能换奖金。</li>
+    <li>MBA66 那边哪些动作要给小程序加分（充值、游戏、活动），各给多少。</li>
+    <li>兑换出去的奖金有没有流水或提款限制。</li>
+    <li>AI 换脸：第一次是否免费，每人最多几次；腾讯的换脸费用由哪一方出。</li>
+    <li>测试环境、签名密钥、技术联系人、充值页和 app 入口链接。</li>
+  </ol>
+
+  <h3>建议的节奏</h3>
+  <div class="flow">
+    <div class="st pk"><b>第 1 周</b>MBA66 回复上面 7 条；我们把后台搬上服务器</div>
+    <div class="st"><b>第 2 周</b>两边各自做接口</div>
+    <div class="st"><b>第 3 周</b>联调 + 真手机测试，没问题就上线</div>
+    <div class="st gd"><b>上线后 3 个月</b>每月看数据，3 个月一起复盘调规则</div>
+  </div>
+</section>
+</body>
+</html>

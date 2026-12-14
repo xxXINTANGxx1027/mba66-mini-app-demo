@@ -28,6 +28,8 @@ MBA66 会员 App 里的娱乐小程序：AI 女友、互动小游戏、AI 短剧
 
 接口格式看 [docs/API.md](docs/API.md)。
 
+整体对接说明（账号、积分、MBA66 那一段的接口、功能清单、换脸需求、要 MBA66 回复的事）看 [docs/backend/](docs/backend/index.html)，网页版：https://xxxintangxx1027.github.io/mba66-mini-app-demo/docs/backend/
+
 ## 本地运行
 
 用本地网页服务器打开（直接双击 HTML 读不到 `config.json`，只会是演示模式）：
@@ -55,7 +57,8 @@ js/
   6-me-rewards-xmas.js  积分页、奖励兑换、我的、圣诞换脸视频、新手引导、启动
 assets/                 图片、视频、图标、MBA66 官方 logo（assets/logo/logo-hg.png）
 server/                 AI 换脸后台参考实现（Python）+ .env.example
-docs/API.md             接口格式
+docs/API.md             接口格式（手机 → 小程序后台）
+docs/backend/           Backend 对接说明（整份，网页）
 ```
 
 `js/` 文件按编号顺序加载，共用全局变量（没有模块系统），改的时候注意别重名。
